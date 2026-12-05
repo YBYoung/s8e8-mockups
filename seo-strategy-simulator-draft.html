@@ -1,0 +1,2509 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SEO strategy simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap" rel="stylesheet">
+<style>
+
+/* ==== kit.css ==== */
+/* kit.css: tokens, the page skeleton, the app's left sidebar and the shared small parts
+   (links, buttons, badges, form controls, hover cards). App renditions use oq-*, the trainer's own chrome uses sim-*. */
+:root {
+  --oq-ink: #21323a;        /* body text in the strategy workspace */
+  --oq-muted: #516571;
+  --oq-line: #d8dfe3;
+  --oq-teal: #0F766E;       /* the app's accent */
+  --oq-teal-dark: #115E59;
+  --oq-teal-fill: #E6F4F1;  /* active rail step */
+  --oq-sky: #075985;        /* "Back to strategy overview", "View run" links */
+  --oq-green: #15803d;      /* rail progress bar */
+  --oq-black: #1c1917;
+  --oq-stone-50: #fafaf9; --oq-stone-100: #f5f5f4; --oq-stone-200: #e7e5e4; --oq-stone-300: #d6d3d1;
+  --oq-stone-400: #a8a29e; --oq-stone-500: #78716c; --oq-stone-600: #57534e; --oq-stone-700: #44403c;
+  --pp-ink: #0B1020;        /* the practice page and the service picker use this cooler set */
+  --pp-muted: #667085; --pp-faint: #98A2B3; --pp-line: #E7E9EE; --pp-bg: #F6F7FA;
+  --sim-ink: #0B1020;       /* trainer chrome */
+  --sim-magenta: #FF2D8F;
+  --sim-magenta-dark: #D4146F;
+  --sim-blue: #29ABE2;
+  --sim-bar-h: 42px;
+  --font: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { font-family: var(--font); font-size: 16px; line-height: 1.5; color: var(--oq-ink); background: #fff; overflow: hidden; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, h4, p, ul, fieldset, legend { margin: 0; padding: 0; }
+ul { list-style: none; }
+fieldset { border: 0; min-width: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+button:disabled { cursor: not-allowed; }
+a { color: inherit; }
+[hidden] { display: none !important; }
+
+/* ---------- skeleton ---------- */
+#sim-root { height: 100%; display: flex; flex-direction: column; min-width: 900px; }
+#sim-bar { flex: none; }
+#sim-stage { flex: 1; min-height: 0; position: relative; }
+#sim-layer { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+#sim-layer > * { pointer-events: auto; }
+#sim-small { display: none; }
+@media (max-width: 899px) {
+  #sim-root, #sim-layer { display: none; }
+  #sim-small { display: grid; place-items: center; height: 100%; padding: 24px; background: #F6F7F9; }
+}
+.sim-small-card { max-width: 380px; background: #fff; border: 1px solid #E5E7EB; border-radius: 8px; padding: 22px 24px; font-size: 15px; color: #475467; }
+.sim-small-title { font-weight: 700; color: var(--sim-ink); margin-bottom: 6px; font-size: 17px; }
+
+/* ---------- app frame ---------- */
+.oq-app { display: grid; grid-template-columns: 235px minmax(0, 1fr); height: 100%; }
+.oq-main { position: relative; overflow: auto; min-width: 0; padding: 0 24px 40px; }
+.oq-main.is-white { background: #fff; }
+.oq-main.is-warm { background: #FAF9F7; }
+.oq-main.is-grey { background: #F6F7F9; }
+.oq-ico { flex: none; }
+.oq-fab { position: fixed; right: 32px; bottom: 36px; width: 38px; height: 38px; display: grid; place-items: center; background: #fff; border-radius: 6px; color: var(--oq-teal); pointer-events: none; }
+
+/* ---------- left sidebar ---------- */
+.oq-side { display: flex; flex-direction: column; min-height: 0; background: #fff; border-right: 1px solid var(--oq-stone-200); }
+.oq-side-top { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 15px; border-bottom: 1px solid var(--oq-stone-200); }
+.oq-logo { display: block; width: 40px; height: 40px; border: 2px solid #000; border-radius: 2px; position: relative; }
+.oq-logo span { position: absolute; right: 5px; bottom: 6px; width: 8px; height: 2px; background: #000; }
+.oq-logo:hover { background: var(--oq-stone-100); }
+.oq-side-collapse { width: 24px; height: 24px; display: grid; place-items: center; color: var(--oq-stone-400); border-radius: 4px; }
+.oq-side-collapse:hover { background: var(--oq-stone-100); color: var(--oq-stone-700); }
+.oq-side-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 8px 12px; }
+.oq-scope { margin: 0 2px 14px; padding: 10px 10px 8px; background: var(--oq-stone-50); border: 1px solid var(--oq-stone-200); border-radius: 8px; }
+.oq-scope-label { font-size: 9.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--oq-stone-700); }
+.oq-scope-id { font-size: 11.5px; color: var(--oq-stone-500); margin: 3px 0 6px; }
+.oq-scope-link { display: flex; align-items: center; gap: 9px; padding: 3px 9px; font-size: 13px; color: var(--oq-stone-700); text-decoration: none; border: 1px solid transparent; border-radius: 4px; }
+.oq-scope-link:hover { background: var(--oq-stone-100); }
+.oq-scope-dot { width: 13px; height: 13px; border: 1px solid var(--oq-stone-400); border-radius: 50%; /* allow-round: the app's bullet */ position: relative; flex: none; }
+.oq-scope-dot::after { content: ''; position: absolute; inset: 4px; background: var(--oq-stone-500); border-radius: 50%; /* allow-round */ }
+.oq-scope-link.is-active { background: #fff; border-color: #dc2626; color: #b91c1c; font-weight: 600; }
+.oq-scope-link.is-active .oq-scope-dot { background: #b91c1c; border-color: #b91c1c; }
+.oq-scope-link.is-active .oq-scope-dot::after { background: #fff; }
+.oq-scope-foot { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 7px; border-top: 1px dashed var(--oq-stone-300); }
+.oq-scope-quiet { font-size: 10.5px; color: var(--oq-stone-400); text-decoration: none; }
+.oq-scope-quiet:hover { color: var(--oq-stone-700); }
+.oq-nav-label { margin: 16px 12px 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--oq-stone-500); }
+.oq-nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; margin-bottom: 1px; font-size: 15px; font-weight: 500; color: #292524; text-decoration: none; border-radius: 6px; }
+.oq-nav-item:hover { background: var(--oq-stone-100); }
+.oq-nav-item.is-active { background: var(--oq-black); color: #fff; }
+.oq-side-foot { flex: none; border-top: 1px solid var(--oq-stone-200); padding: 10px 16px 12px; }
+.oq-user { display: flex; align-items: center; gap: 9px; }
+.oq-user b { display: block; font-size: 13px; line-height: 1.25; }
+.oq-user small { display: block; font-size: 11px; color: var(--oq-stone-500); }
+.oq-avatar { position: relative; width: 28px; height: 28px; border-radius: 50%; /* allow-round: avatar */ background: var(--oq-stone-200); display: grid; place-items: center; font-size: 11px; font-weight: 600; color: var(--oq-stone-700); flex: none; }
+.oq-avatar i { position: absolute; right: -2px; bottom: -2px; width: 11px; height: 11px; border-radius: 50%; /* allow-round: live dot */ background: #22c55e; border: 2px solid #fff; }
+.oq-side-links { display: flex; justify-content: space-between; margin-top: 10px; }
+.oq-side-links a { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--oq-stone-600); text-decoration: none; padding: 2px 4px; border-radius: 4px; }
+.oq-side-links a:hover { background: var(--oq-stone-100); color: var(--oq-black); }
+@media (max-width: 1099px) {
+  .oq-app { grid-template-columns: 200px minmax(0, 1fr); }
+  .oq-nav-item { font-size: 14px; padding: 7px 10px; }
+  .oq-main { padding: 0 14px 32px; }
+}
+
+/* ---------- links and buttons ---------- */
+.oq-link { color: var(--oq-teal); text-decoration: underline; cursor: pointer; }
+.oq-link:hover { color: var(--oq-teal-dark); }
+.oq-link-sky { color: var(--oq-sky); font-weight: 600; text-decoration: underline; }
+.oq-link-sky:hover { color: #0c4a6e; }
+.oq-btn-dark { display: inline-block; border-radius: 6px; background: #1e293b; color: #fff; padding: 8px 16px; }
+.oq-btn-dark:hover:not(:disabled) { background: #0f172a; }
+.oq-btn-dark:disabled { opacity: .5; }
+.oq-btn-teal { display: inline-block; border-radius: 5px; background: var(--oq-teal); color: #fff; padding: 7px 11px; font-size: 13px; font-weight: 600; }
+.oq-btn-teal:hover:not(:disabled) { background: var(--oq-teal-dark); }
+.oq-btn-teal:disabled { opacity: .5; }
+.oq-btn-line { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #aab9c5; border-radius: 5px; background: #fff; color: #225b86; padding: 6px 10px; font-size: 13px; font-weight: 600; }
+.oq-btn-line:hover:not(:disabled) { background: #edf4fa; border-color: var(--oq-teal); }
+.oq-btn-line:disabled { color: #526571; background: #f3f5f7; }
+.oq-btn-soft { display: inline-flex; align-items: center; gap: 6px; border-radius: 5px; background: var(--oq-teal-fill); color: var(--oq-teal); padding: 6px 10px; font-size: 13px; font-weight: 600; }
+.oq-btn-soft:hover { background: #d3ece7; }
+.oq-btn-soft-chev { display: inline-flex; }
+.oq-btn-soft-chev.is-up { transform: rotate(180deg); }
+.oq-btn-text { padding: 6px 10px; font-size: 13px; color: var(--oq-muted); border-radius: 5px; }
+.oq-btn-text:hover { background: #eef4f6; color: var(--oq-ink); }
+
+/* ---------- verdict badges: small rectangles, 4px corners ---------- */
+.oq-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; line-height: 1.5; white-space: nowrap; }
+.oq-badge.is-strong { color: rgb(22, 101, 52); background: rgb(240, 253, 244); }
+.oq-badge.is-weak { color: rgb(153, 27, 27); background: rgb(254, 242, 242); }
+.oq-badge.is-nodata { color: #374151; background: #f3f4f6; }
+.oq-badge.has-tip { text-decoration: underline dotted; text-underline-offset: 2px; cursor: default; }
+.oq-badge.has-tip:hover { filter: brightness(.97); }
+
+/* ---------- form controls ---------- */
+.oq-input, .oq-select, .oq-textarea { width: 100%; border: 1px solid var(--pp-line); border-radius: 6px; padding: 4px 8px; font-size: 14px; background: #fff; }
+.oq-input:hover, .oq-select:hover, .oq-textarea:hover { border-color: #cfd4dc; }
+.oq-input:focus, .oq-select:focus, .oq-textarea:focus { outline: none; border-color: var(--oq-teal); box-shadow: 0 0 0 2px #99D5CC; }
+.oq-label { display: block; margin-bottom: 4px; font-size: 12.5px; font-weight: 600; color: var(--pp-ink); }
+.oq-required { color: #B42318; }
+.oq-check { accent-color: var(--oq-teal); width: 14px; height: 14px; margin: 0; cursor: pointer; }
+.oq-choice { border: 1px solid #aab9c5; border-radius: 5px; background: #fff; padding: 6px 12px; font-size: 13px; font-weight: 600; color: var(--oq-ink); }
+.oq-choice:hover { background: #eef4f6; }
+.oq-choice.is-on { border-color: var(--oq-teal); color: var(--oq-teal); }
+
+/* ---------- focus ---------- */
+.oq-app :focus-visible { outline: 2px solid var(--oq-teal); outline-offset: 2px; border-radius: 4px; }
+.oq-app input[type="text"]:focus-visible { outline: none; }
+
+/* ---------- hover cards (the app's branded tooltip; never a native title) ---------- */
+.sim-tip { position: fixed; z-index: 70; pointer-events: none !important; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; box-shadow: 0 1px 2px rgba(16, 24, 40, .08); padding: 8px 12px; text-align: left; }
+.sim-tip-head { display: block; font-size: 11px; font-weight: 600; color: var(--oq-teal); margin-bottom: 2px; }
+.sim-tip-text { display: block; font-size: 12px; line-height: 1.375; color: #334155; }
+.sim-tip.is-card { border-color: var(--pp-line); border-radius: 8px; box-shadow: 0 10px 30px rgba(16, 24, 40, .12); padding: 10px 12px; font-size: 12.5px; line-height: 1.375; color: #273043; }
+.oq-cardhead { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--oq-teal); margin-bottom: 2px; }
+.oq-cardquote { font-style: italic; color: var(--pp-muted); }
+.oq-cardfaint { display: block; color: var(--pp-faint); margin-top: 4px; }
+.oq-cardblock { display: block; margin-bottom: 6px; }
+
+/* ---------- popover panel (anything that drops over the page) ---------- */
+.oq-popover { background: #fff; border: 1px solid var(--pp-line); border-radius: 8px; box-shadow: 0 10px 30px rgba(16, 24, 40, .12); }
+
+/* ---------- dialog ---------- */
+.oq-dialog-veil { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(15, 23, 42, .35); padding: 24px; }
+.oq-dialog { width: min(560px, 100%); max-height: 100%; overflow: auto; background: #fff; border-radius: 10px; box-shadow: 0 20px 50px rgba(16, 24, 40, .25); padding: 22px 24px; }
+.oq-dialog-title { font-size: 18px; font-weight: 700; color: var(--oq-ink); margin-bottom: 10px; }
+.oq-dialog-body { font-size: 14px; color: #465661; }
+.oq-dialog-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+
+/* ---------- training notes (the trainer talking, not the app) ---------- */
+.sim-note { margin: 14px 0 0; padding: 10px 14px 12px; border: 1px dashed #B9A7C9; border-radius: 6px; background: #FCFAFF; font-size: 14px; color: #475467; }
+.sim-note-label { display: block; margin-bottom: 8px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: #6D4E8C; }
+
+/* ==== kit-coach.css ==== */
+/* kit-coach.css: the trainer's own chrome: top bar, highlight ring, coach mark, menu, completion card.
+   It follows the Studio 8E8 look (black bar, mono uppercase labels, magenta action) so it never reads as part of the app. */
+
+/* ---------- top bar ---------- */
+#sim-bar { height: var(--sim-bar-h); display: flex; align-items: center; gap: 18px; padding: 0 16px; background: #000; color: #fff; font-size: 12px; position: relative; }
+#sim-bar::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, #29ABE2, #7B5BD6, #FF2D8F, #F5E12A, #36B37E); }
+.sim-bar-name { font-family: var(--mono); font-size: 11px; letter-spacing: .09em; text-transform: uppercase; white-space: nowrap; }
+.sim-bar-title { margin-left: 10px; padding-left: 10px; border-left: 1px solid #444; color: #C9CED6; }
+.sim-bar-progress { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.sim-segs { display: flex; gap: 3px; }
+.sim-seg { width: 14px; height: 5px; background: #3A3F47; border-radius: 1px; }
+.sim-seg.is-done { background: #fff; }
+.sim-seg.is-now { background: var(--sim-magenta); }
+.sim-bar-count { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #C9CED6; white-space: nowrap; }
+.sim-bar-actions { display: flex; gap: 6px; margin-left: auto; }
+.sim-bar-btn { font-family: var(--mono); font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: #fff; padding: 5px 9px; border: 1px solid #555; border-radius: 4px; }
+.sim-bar-btn:hover { background: #fff; color: #000; border-color: #fff; }
+.sim-bar-btn:focus-visible, .sim-btn:focus-visible, .sim-link:focus-visible { outline: 2px solid var(--sim-blue); outline-offset: 2px; }
+.sim-bar-corner { font-size: 11.5px; color: #AEB4BE; white-space: nowrap; }
+.sim-bar-name + .sim-bar-corner { margin-left: auto; }
+@media (max-width: 1240px) { .sim-segs { display: none; } }
+@media (max-width: 1040px) { .sim-bar-title { display: none; } }
+
+/* ---------- highlight ring: marks the target; nothing on the screen is dimmed ---------- */
+#sim-ring { position: fixed; z-index: 55; pointer-events: none !important; border: 2px solid var(--sim-magenta); border-radius: 8px; box-shadow: 0 0 0 4px rgba(255, 45, 143, .16); }
+#sim-ring.is-moving { transition: left .22s ease, top .22s ease, width .22s ease, height .22s ease; }
+#sim-ring.is-pulse { animation: sim-pulse .7s ease 2; }
+@keyframes sim-pulse { 50% { box-shadow: 0 0 0 10px rgba(255, 45, 143, .28); } }
+
+/* ---------- coach mark ---------- */
+#sim-coach { position: fixed; z-index: 60; width: 336px; background: #fff; border: 1px solid #D9DCE3; border-radius: 8px; box-shadow: 0 12px 34px rgba(11, 16, 32, .18); padding: 14px 16px 12px; color: var(--sim-ink); }
+#sim-coach.is-moving { transition: left .22s ease, top .22s ease; }
+#sim-coach.is-shake { animation: sim-shake .32s ease; }
+@keyframes sim-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.sim-coach-head { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+.sim-coach-num { min-width: 22px; height: 22px; padding: 0 5px; display: grid; place-items: center; background: var(--sim-magenta); color: #fff; border-radius: 4px; font-size: 12px; font-weight: 700; }
+.sim-coach-kind { font-family: var(--mono); font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--sim-magenta-dark); }
+.sim-coach-say { font-size: 14.5px; font-weight: 700; line-height: 1.35; margin-bottom: 5px; }
+.sim-coach-text { font-size: 13.5px; line-height: 1.5; color: #344054; }
+.sim-coach-try { margin-top: 8px; padding: 7px 9px; background: #F6F7F9; border-radius: 4px; font-size: 12.5px; color: #344054; }
+.sim-coach-hint { margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--sim-magenta-dark); }
+.sim-coach-hint.is-empty { display: none; }
+.sim-coach-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #ECEEF2; }
+.sim-coach-count { font-family: var(--mono); font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: #667085; white-space: nowrap; }
+.sim-coach-btns { display: flex; align-items: center; gap: 8px; }
+.sim-coach-arrow { position: absolute; width: 12px; height: 12px; background: #fff; border: 1px solid #D9DCE3; transform: rotate(45deg); }
+#sim-coach[data-side="right"] .sim-coach-arrow { left: -7px; margin-top: -6px; border-right: 0; border-top: 0; }
+#sim-coach[data-side="left"] .sim-coach-arrow { left: auto; right: -7px; margin-top: -6px; border-left: 0; border-bottom: 0; }
+#sim-coach[data-side="bottom"] .sim-coach-arrow { top: -7px; margin-left: -6px; border-right: 0; border-bottom: 0; }
+#sim-coach[data-side="top"] .sim-coach-arrow { top: auto; bottom: -7px; margin-left: -6px; border-left: 0; border-top: 0; }
+#sim-coach[data-side="none"] .sim-coach-arrow { display: none; }
+
+.sim-btn { padding: 6px 12px; border: 1px solid #D0D5DD; border-radius: 6px; background: #fff; font-size: 13px; font-weight: 600; color: var(--sim-ink); }
+.sim-btn:hover:not(:disabled) { background: #F2F4F7; }
+.sim-btn:disabled { opacity: .4; }
+.sim-btn-go { background: var(--sim-magenta); border-color: var(--sim-magenta); color: #fff; }
+.sim-btn-go:hover:not(:disabled) { background: var(--sim-magenta-dark); border-color: var(--sim-magenta-dark); }
+.sim-link { font-size: 13px; font-weight: 600; color: var(--sim-magenta-dark); text-decoration: underline; padding: 2px; border-radius: 3px; }
+.sim-link:hover { color: var(--sim-ink); }
+.sim-tag { display: inline-block; padding: 2px 8px; border-radius: 4px; background: #EEF0F3; color: #667085; font-family: var(--mono); font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; }
+
+/* ---------- menu ---------- */
+.sim-menu { height: 100%; overflow: auto; background: #F6F7F9; }
+.sim-menu-inner { max-width: 860px; margin: 0 auto; padding: 44px 24px 60px; }
+.sim-menu-eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #29ABE2; margin-bottom: 6px; }
+.sim-menu-h { font-size: 30px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--sim-ink); line-height: 1.15; }
+.sim-menu-sub { margin: 8px 0 22px; font-size: 15px; color: #667085; max-width: 640px; }
+.sim-menu-list { background: #fff; border: 1px solid #E5E7EB; border-radius: 8px; }
+.sim-menu-row { display: grid; grid-template-columns: 124px 1fr 84px 84px; align-items: center; gap: 14px; padding: 12px 18px; }
+.sim-menu-row + .sim-menu-row { border-top: 1px solid #EEF0F3; }
+.sim-menu-row:hover { background: #FAFBFC; }
+.sim-menu-no, .sim-menu-scene { font-family: var(--mono); font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: #667085; }
+.sim-menu-title { font-size: 15px; font-weight: 600; color: var(--sim-ink); }
+.sim-menu-row.is-coming .sim-menu-title { color: #98A2B3; font-weight: 500; }
+.sim-menu-row .sim-btn, .sim-menu-row .sim-tag { justify-self: end; }
+.sim-menu-keys { margin-top: 16px; font-size: 13px; color: #667085; }
+
+/* ---------- completion card ---------- */
+#sim-done { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: rgba(11, 16, 32, .32); padding: 24px; }
+.sim-done-card { width: min(520px, 100%); max-height: 100%; overflow: auto; background: #fff; border-radius: 8px; box-shadow: 0 24px 60px rgba(11, 16, 32, .3); padding: 26px 28px 22px; }
+.sim-done-eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--sim-magenta-dark); margin-bottom: 6px; }
+.sim-done-h { font-size: 22px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; color: var(--sim-ink); line-height: 1.2; }
+.sim-done-lead { margin-top: 10px; font-size: 15px; color: #344054; }
+.sim-done-label { margin-top: 16px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; color: #667085; }
+.sim-done-list { margin-top: 6px; font-size: 14px; color: #344054; }
+.sim-done-list li { position: relative; padding-left: 16px; margin-top: 5px; }
+.sim-done-list li::before { content: ''; position: absolute; left: 2px; top: 8px; width: 6px; height: 6px; background: var(--sim-blue); border-radius: 1px; }
+.sim-done-btns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 22px; }
+
+@media (prefers-reduced-motion: reduce) {
+  #sim-ring.is-moving, #sim-coach.is-moving { transition: none; }
+  #sim-ring.is-pulse, #sim-coach.is-shake { animation: none; }
+}
+
+/* ==== kit-overview.css ==== */
+/* kit-overview.css: the strategy Overview page (ov-*): breadcrumb, tab bar, stage row, and its cards. */
+.oq-main.is-warm { padding: 0; }
+.ov-top { background: #FAF9F7; border-bottom: 1px solid var(--oq-stone-200); }
+.ov-col { max-width: 1129px; margin: 0 auto; padding: 0 24px; }
+.ov-crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding-top: 12px; font-size: 14.5px; color: var(--oq-stone-500); }
+.ov-crumbs i { font-style: normal; color: var(--oq-stone-300); }
+.ov-crumbs a { text-decoration: none; }
+.ov-crumbs a:hover { color: var(--oq-black); }
+.ov-brand { font-family: var(--mono); font-weight: 700; color: var(--oq-black); }
+.ov-name { font-weight: 600; color: var(--oq-black); }
+.ov-site { font-size: 12px; color: var(--oq-stone-500); margin-top: 2px; }
+.ov-tabs { display: flex; align-items: center; gap: 0; margin-top: 12px; }
+.ov-tab { padding: 9px 12px 10px; font-size: 15px; color: var(--oq-stone-500); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.ov-tab:hover { color: var(--oq-black); }
+.ov-tab.is-active { color: var(--oq-black); font-weight: 500; border-bottom-color: var(--oq-black); }
+.ov-tab-rule { width: 1px; height: 18px; background: var(--oq-stone-300); margin: 0 8px; }
+.ov-gear { margin-left: auto; color: var(--oq-stone-300); padding: 6px; border-radius: 4px; display: inline-flex; }
+.ov-gear:hover { color: var(--oq-stone-600); background: var(--oq-stone-100); }
+.ov-body { padding-top: 30px; padding-bottom: 60px; }
+.ov-stages { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; font-size: 13px; color: var(--oq-stone-400); min-height: 38px; }
+.ov-stage { display: inline-flex; align-items: center; gap: 7px; }
+.ov-stage::before { content: ''; width: 9px; height: 9px; border-radius: 50%; /* allow-round: stage dot */ background: var(--oq-stone-200); }
+.ov-stage.is-now { color: var(--oq-black); font-weight: 500; }
+.ov-stage.is-now::before { background: #10b981; }
+.ov-stage-line { width: 30px; height: 1px; background: var(--oq-stone-200); }
+.ov-stages-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.ov-quiet-link { font-size: 13px; color: var(--oq-stone-600); text-decoration: none; padding: 6px 8px; border-radius: 4px; }
+.ov-quiet-link:hover { background: var(--oq-stone-100); color: var(--oq-black); }
+.ov-next { padding: 8px 16px; background: #fff; border: 1px solid var(--oq-stone-200); border-radius: 6px; font-size: 14px; font-weight: 500; color: var(--oq-black); }
+.ov-next:hover { background: var(--oq-stone-50); border-color: var(--oq-stone-300); }
+.ov-flow > * + * { margin-top: 12px; }
+.ov-switch { border: 1px solid var(--oq-stone-200); border-radius: 6px; background: #fff; padding: 12px 16px; font-size: 14px; color: var(--oq-stone-600); }
+.ov-switch-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.ov-switch-btns { display: flex; align-items: center; gap: 8px; }
+.ov-btn-line { border: 1px solid var(--oq-stone-300); border-radius: 4px; padding: 6px 12px; font-weight: 500; color: var(--oq-stone-700); }
+.ov-btn-line:hover { background: var(--oq-stone-50); }
+.ov-btn-quiet { border-radius: 4px; padding: 6px 12px; color: var(--oq-stone-600); }
+.ov-btn-quiet:hover:not(:disabled) { background: var(--oq-stone-100); }
+.ov-btn-teal { border-radius: 4px; padding: 6px 12px; font-weight: 500; background: var(--oq-teal); color: #fff; }
+.ov-btn-teal:hover:not(:disabled) { background: #115e59; }
+.ov-btn-teal:disabled, .ov-btn-quiet:disabled { opacity: .5; }
+.ov-seo { border: 1px solid #e5e7eb; border-radius: 6px; background: #fff; padding: 20px; margin: 20px 0; }
+.ov-seo h2 { font-size: 18px; font-weight: 600; color: #111; }
+.ov-seo p { font-size: 14px; margin-bottom: 12px; color: #111; }
+.ov-run { background: #fff; border: 1px solid var(--oq-stone-200); border-radius: 6px; padding: 20px; }
+.ov-run h3 { font-size: 14px; font-weight: 600; color: var(--oq-black); margin-bottom: 4px; }
+.ov-run p { font-size: 12px; color: var(--oq-stone-400); margin-bottom: 16px; }
+.ov-run-btn { display: block; width: 100%; padding: 10px; text-align: center; font-size: 14px; font-weight: 500; background: var(--oq-black); color: #fff; border-radius: 4px; }
+.ov-run-btn:hover { background: #292524; }
+.sim-note .ov-switch { margin: 0; }
+
+/* ==== kit-practice.css ==== */
+/* kit-practice.css: the full Practice profile page (pp-*) and the service picker (sp-*). */
+.pp { max-width: 1137px; margin: 0 auto; padding-top: 14px; color: var(--pp-ink); font-size: 14px; }
+.sim-shortcut { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; font-size: 12.5px; color: #6D4E8C; }
+.sim-shortcut button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px dashed #B9A7C9; border-radius: 6px; background: #FCFAFF; font-size: 13px; font-weight: 600; color: #4B2E6B; }
+.sim-shortcut button:hover { background: #F3ECFB; border-style: solid; }
+.pp-crumbs { font-size: 12.5px; color: var(--pp-muted); margin-bottom: 6px; }
+.pp-crumbs a { text-decoration: none; }
+.pp-crumbs a:hover { color: var(--pp-ink); }
+.pp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 18px; }
+.pp-head h1 { font-size: 26px; font-weight: 800; letter-spacing: -.02em; line-height: 1.3; }
+.pp-sub { font-size: 13.5px; color: var(--pp-muted); margin-top: 2px; }
+.pp-sub a { text-decoration: underline; }
+.pp-sub a:hover { color: var(--pp-ink); }
+.pp-head-right { display: flex; align-items: center; gap: 16px; flex: none; padding-top: 14px; }
+.pp-posts { font-size: 12px; color: var(--pp-muted); cursor: help; }
+.pp-state { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 12.5px; font-weight: 600; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--pp-line); background: var(--pp-bg); color: var(--pp-muted); cursor: help; }
+.pp-state i { width: 7px; height: 7px; border-radius: 2px; background: #9CA3AF; }
+.pp-link { font-size: 12.5px; font-weight: 500; color: var(--oq-teal); }
+.pp-link:hover { text-decoration: underline; }
+.pp-stats { display: grid; grid-template-columns: repeat(4, 1fr); background: #fff; border: 1px solid var(--pp-line); border-radius: 8px; margin-bottom: 18px; }
+.pp-stats > div { padding: 14px 18px; }
+.pp-stats > div + div { border-left: 1px solid var(--pp-line); }
+.pp-stats b { display: block; font-size: 22px; font-weight: 700; line-height: 1.25; }
+.pp-stats span { display: block; font-size: 12.5px; color: var(--pp-muted); margin-top: 2px; }
+.pp-grid { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 28px; }
+.pp-nav { position: sticky; top: 18px; align-self: start; font-size: 13px; }
+.pp-nav a { display: flex; justify-content: space-between; padding: 6px 10px; border-radius: 6px; color: var(--pp-muted); text-decoration: none; }
+.pp-nav a:hover { background: #fff; color: var(--pp-ink); }
+.pp-nav a span + span { font-size: 12px; color: var(--pp-faint); }
+.pp-legend { margin-top: 14px; padding: 0 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 12px; color: var(--pp-muted); }
+.pp-tag { display: inline-block; font-size: 11px; font-weight: 600; border-radius: 4px; padding: 0 6px; border: 1px solid var(--pp-line); background: var(--pp-bg); color: #475467; white-space: nowrap; line-height: 1.55; }
+.pp-tag.is-teal { background: #E6F4F1; border-color: #BFE3DC; color: #115E59; }
+.pp-tag.is-team { background: #fff; border-color: var(--oq-teal); color: #115E59; }
+.pp-tag.has-tip { cursor: help; }
+.pp-tag.has-tip:hover { border-color: #b9c0cc; }
+.pp-tag.is-team.has-tip:hover { background: #E6F4F1; border-color: var(--oq-teal); }
+.pp-section { background: #fff; border: 1px solid var(--pp-line); border-radius: 8px; margin-bottom: 16px; }
+.pp-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 16px 20px 4px; }
+.pp-section-head h2 { font-size: 15px; font-weight: 700; }
+.pp-section-right { font-size: 12.5px; color: var(--pp-muted); text-align: right; }
+.pp-section-body { padding: 6px 20px 16px; }
+.pp-gap { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; padding: 10px 0; }
+.pp-gap + .pp-gap { border-top: 1px solid var(--pp-line); }
+.pp-gap b { font-weight: 600; }
+.pp-gap span { font-size: 12.5px; color: var(--pp-muted); }
+.pp-star-note { color: var(--oq-teal); }
+.pp-btn-line { border-radius: 8px; padding: 4px 10px; font-weight: 600; font-size: 12.5px; background: #fff; border: 1px solid var(--pp-line); color: var(--pp-ink); white-space: nowrap; }
+.pp-btn-line:hover { background: var(--pp-bg); }
+.pp-svc-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; }
+.pp-cat { padding: 10px 0 6px; }
+.pp-cat.has-rule { border-top: 1px solid var(--pp-line); }
+.pp-cat-head { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--pp-muted); margin-bottom: 4px; }
+.pp-svc { position: relative; display: flex; align-items: center; gap: 8px; padding: 5px 6px; margin: 0 -6px; border-radius: 6px; }
+.pp-svc:hover { background: var(--pp-bg); }
+.pp-svc.is-sub { padding-left: 26px; }
+.pp-svc-name { flex: 1; }
+.pp-star { width: 18px; height: 18px; display: flex; align-items: center; color: #D0D5DD; border-radius: 3px; }
+.pp-star:hover, .pp-star.is-main { color: var(--oq-teal); }
+.pp-more { padding: 0 4px; font-size: 16px; line-height: 1; color: var(--pp-muted); opacity: 0; border-radius: 3px; }
+.pp-svc:hover .pp-more, .pp-more:focus { opacity: 1; }
+.pp-more:hover { color: var(--pp-ink); background: #e9ecf1; }
+
+/* ---------- service picker ---------- */
+.sp-float { position: fixed; z-index: 30; }
+.sp-panel { display: flex; flex-direction: column; overflow: hidden; text-align: left; color: var(--pp-ink); }
+.sp-top { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px 16px; border-bottom: 1px solid var(--pp-line); }
+.sp-search { flex: 1; min-width: 200px; border: 1px solid var(--pp-line); border-radius: 6px; padding: 6px 8px; font-size: 14px; background: #fff; }
+.sp-search:hover { border-color: #cfd4dc; }
+.sp-search:focus { outline: none; border-color: var(--oq-teal); box-shadow: 0 0 0 2px #99D5CC; }
+.sp-search::placeholder { color: #9aa3b2; }
+.sp-count, .sp-hide { flex: none; white-space: nowrap; font-size: 12.5px; color: var(--pp-muted); }
+.sp-hide { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.sp-hide:hover { color: var(--pp-ink); }
+.sp-list { flex: 1; min-height: 0; overflow-y: auto; }
+.sp-cols { columns: 3; column-gap: 20px; padding: 12px; }
+.sp-topic { margin-bottom: 16px; break-inside: avoid; }
+.sp-topic-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 8px 4px; font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--pp-muted); }
+.sp-all { flex: none; font-size: 12px; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--pp-faint); }
+.sp-row { display: flex; align-items: flex-start; gap: 8px; border-radius: 6px; padding: 5px 8px; font-size: 13.5px; line-height: 1.375; cursor: pointer; color: var(--pp-ink); }
+.sp-row.is-sub { padding-left: 28px; }
+.sp-row.is-sub:not(.is-taken) .sp-name > span:first-child { color: #344054; }
+.sp-row.is-taken { color: var(--pp-faint); cursor: default; }
+.sp-row.is-active, .sp-row:not(.is-taken):hover { background: #F2F4F7; }
+.sp-box { margin-top: 2px; display: grid; place-items: center; width: 16px; height: 16px; flex: none; border-radius: 4px; font-size: 11px; line-height: 1; border: 1px solid #D0D5DD; background: #fff; }
+.sp-box.is-on { background: var(--oq-teal); border-color: var(--oq-teal); color: #fff; }
+.sp-box.is-taken { border-color: transparent; background: none; color: var(--pp-faint); }
+.sp-name { flex: 1; min-width: 0; }
+.sp-alias { display: block; font-size: 12px; color: var(--pp-muted); }
+.sp-mark { border-radius: 2px; background: #CDEAE4; font-weight: 600; color: var(--pp-ink); }
+.sp-taken { flex: none; white-space: nowrap; padding-top: 1px; font-size: 12px; color: var(--pp-muted); }
+.sp-note { padding: 40px 20px; text-align: center; font-size: 14px; }
+.sp-note-sub { margin: 4px 0 12px; font-size: 13px; color: var(--pp-muted); }
+.sp-foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; border-top: 1px solid var(--pp-line); background: #fff; padding: 10px 16px; }
+.sp-foot-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.sp-keys { font-size: 12px; color: var(--pp-faint); }
+.sp-link { font-size: 12.5px; font-weight: 500; color: var(--oq-teal); border-radius: 4px; }
+.sp-link:hover { text-decoration: underline; }
+.sp-btn-go { border-radius: 8px; padding: 8px 14px; font-weight: 600; font-size: 13.5px; background: var(--oq-teal); color: #fff; white-space: nowrap; }
+.sp-btn-go:hover:not(:disabled) { filter: brightness(1.1); }
+.sp-btn-go:disabled { opacity: .45; }
+.sp-btn-line { border-radius: 8px; padding: 4px 10px; font-weight: 600; font-size: 12.5px; background: #fff; border: 1px solid var(--pp-line); }
+.sp-btn-line:hover { background: var(--pp-bg); }
+@media (max-width: 1240px) { .sp-cols { columns: 2; } .sp-keys { display: none; } }
+
+/* ==== kit-workspace.css ==== */
+/* kit-workspace.css: the strategy workspace: page header line, the white card, the "Strategy progress" rail,
+   the open step's header, cards, and the disclosure. Values follow the app's StaffWorkspace styles. */
+.oq-page-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 0 14px; border-bottom: 1px solid var(--oq-stone-200); margin-bottom: 12px; }
+.oq-page-head h1 { font-size: 20px; font-weight: 700; color: #1c1917; letter-spacing: -.01em; }
+.oq-page-link { font-size: 14px; color: #1c1917; text-decoration: underline; }
+.oq-page-link:hover { color: var(--oq-teal); }
+
+.oq-workspace {
+  display: grid; grid-template-columns: minmax(172px, 210px) minmax(0, 1fr);
+  gap: clamp(16px, 2.5vw, 36px); padding: clamp(12px, 2.2vw, 32px);
+  background: #fff; color: var(--oq-ink); border: 1px solid var(--oq-line); border-radius: 8px;
+}
+
+/* ---------- the rail ---------- */
+.oq-rail { align-self: start; position: sticky; top: 16px; border-right: 1px solid var(--oq-line); padding-right: 16px; }
+.oq-rail-back { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 12px; font-size: 14px; font-weight: 600; line-height: 1.4; color: var(--oq-sky); text-decoration: none; }
+.oq-rail-back span { text-decoration: underline; }
+.oq-rail-back:hover { color: #0c4a6e; }
+.oq-rail h2 { font-size: 19px; font-weight: 700; line-height: 1.5; }
+.oq-rail p { font-size: 13px; color: var(--oq-muted); }
+.oq-progress { height: 7px; margin: 9px 0 0; background: #e6ebee; overflow: hidden; }
+.oq-progress span { display: block; height: 100%; background: var(--oq-green); transition: width .4s ease; }
+.oq-rail-status { margin: 8px 0; }
+.oq-rail-group { margin: 17px 0; }
+.oq-rail-group h3 { color: var(--oq-muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .075em; margin-bottom: 4px; }
+.oq-rail-step { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; font-size: 14px; border-radius: 5px; text-align: left; color: var(--oq-ink); }
+.oq-rail-mark { min-width: 22px; text-align: center; font-size: 12px; }
+.oq-rail-step[aria-current] { color: var(--oq-teal); background: var(--oq-teal-fill); font-weight: 700; }
+.oq-rail-step:disabled { color: #64727b; pointer-events: none; }
+.oq-rail-step:enabled:not([aria-current]):hover { background: #eef4f6; }
+.oq-rail-locked { display: block; border-radius: 5px; cursor: not-allowed; }
+.oq-rail-locked:hover { background: #f6f8f9; }
+.oq-rail-perf { margin-top: 5px; padding-left: 11px; gap: 11px; color: var(--oq-teal); font-size: 13px; }
+
+/* ---------- the open step ---------- */
+.oq-station { min-width: 0; overflow-wrap: anywhere; }
+.oq-step-head { margin-bottom: 18px; border-bottom: 1px solid var(--oq-line); padding-bottom: 15px; }
+.oq-step-head small { color: var(--oq-teal); font-size: 12px; font-weight: 650; }
+.oq-step-head h2 { font-size: clamp(25px, 2.6vw, 36px); font-weight: 700; line-height: 1.2; letter-spacing: -.03em; color: var(--oq-ink); margin: 8px 0; }
+.oq-step-head p { color: var(--oq-muted); font-size: 15px; }
+.oq-step-head .oq-link { font-size: 16px; }
+.oq-stack > * + * { margin-top: 16px; }
+
+/* cards in a row ("Office", "Priority services") */
+.oq-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+.oq-card { background: #fff; border: 1px solid var(--oq-line); border-radius: 8px; padding: 16px; }
+.oq-card h3 { font-size: 16px; font-weight: 650; color: var(--oq-ink); }
+.oq-card > strong { display: block; font-size: 23px; line-height: 1.4; }
+.oq-card p { font-size: 14px; color: #4d606b; }
+.oq-card p b { color: #33444e; }
+.oq-card-list { margin-top: 8px; font-size: 14px; }
+.oq-card-list li + li { margin-top: 4px; }
+
+/* small tiles ("Profile details to check") */
+.oq-h3 { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+.oq-tiles { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); align-items: start; }
+.oq-tiles > li { background: #fff; border: 1px solid var(--oq-line); border-radius: 8px; padding: 14px; }
+.oq-tiles strong { display: block; font-size: 14px; }
+.oq-tiles p { margin-top: 4px; font-size: 14px; color: #475569; }
+
+/* the priority tick list inside the Priority services card */
+.oq-edit-toggle { margin-top: 12px; font-size: 14px; font-weight: 600; color: var(--oq-teal-dark); text-decoration: underline; }
+.oq-edit-toggle:hover { color: #134e4a; }
+.oq-ticks { margin-top: 12px; border-top: 1px solid #e5e7eb; padding-top: 12px; }
+.oq-ticks > p { margin-bottom: 8px; font-size: 14px; color: var(--oq-ink); }
+.oq-ticks fieldset { margin-bottom: 12px; }
+.oq-ticks legend { font-size: 14px; font-weight: 600; }
+.oq-tick { display: flex; align-items: flex-start; gap: 8px; padding: 4px 6px; margin: 0 -6px; font-size: 14px; cursor: pointer; border-radius: 4px; }
+.oq-tick:hover { background: #f3f7f8; }
+.oq-tick input { margin-top: 4px; }
+.oq-tick small { display: block; font-size: 12.8px; color: #64748b; }
+.oq-plain-link { font-size: 14px; text-decoration: underline; color: var(--oq-ink); }
+.oq-plain-link:hover { color: var(--oq-teal); }
+.oq-quiet { font-size: 14px; color: #475569; }
+
+/* section headings, counts row and "Runs read" (the assessment steps reuse these) */
+.oq-h2 { font-size: 20px; font-weight: 700; color: var(--oq-ink); }
+.oq-help { font-size: 14px; color: var(--oq-muted); }
+.oq-counts { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 14px; color: var(--oq-muted); }
+.oq-counts b { color: var(--oq-ink); font-size: 16px; margin-right: 5px; }
+
+/* one service's assessment card: grey header band, three columns */
+.oq-service { border: 1px solid var(--oq-line); border-radius: 8px; overflow: hidden; background: #fff; }
+.oq-service-head { padding: 11px 16px; background: #f6f7f9; border-bottom: 1px solid var(--oq-line); font-size: 17px; font-weight: 650; }
+.oq-service-body { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.2fr) minmax(130px, .6fr); gap: 20px; padding: 15px 16px; }
+.oq-col-label { font-size: 12px; font-weight: 700; color: var(--oq-muted); margin-bottom: 6px; }
+.oq-service-inset { grid-column: 1 / -1; background: #f6f7f9; border-radius: 6px; padding: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* disclosure with the triangle marker */
+.oq-disclosure-btn { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; color: var(--oq-ink); padding: 3px 4px; margin-left: -4px; border-radius: 4px; }
+.oq-disclosure-btn:hover { background: #eef4f6; }
+.oq-disclosure-mark { width: 0; height: 0; border-left: 6px solid currentColor; border-top: 4.5px solid transparent; border-bottom: 4.5px solid transparent; }
+.oq-disclosure.is-open .oq-disclosure-mark { transform: rotate(90deg); }
+.oq-disclosure.is-quiet .oq-disclosure-btn { font-size: 13px; font-weight: 500; color: var(--oq-muted); }
+.oq-disclosure-body { margin-top: 8px; font-size: 14px; }
+
+@media (max-width: 1099px) {
+  .oq-workspace { padding: 16px; gap: 18px; grid-template-columns: 172px minmax(0, 1fr); }
+  .oq-rail { padding-right: 12px; }
+}
+</style>
+</head>
+<body>
+<div id="sim-small" role="note">
+  <div class="sim-small-card">
+    <p class="sim-small-title">Best on a larger screen</p>
+    <p>This simulator shows full app screens. Please open it on a window at least 900 pixels wide.</p>
+  </div>
+</div>
+<div id="sim-root">
+  <header id="sim-bar"></header>
+  <main id="sim-stage"></main>
+</div>
+<div id="sim-layer" aria-live="polite">
+  <div id="sim-ring" hidden></div>
+  <div id="sim-tip" role="tooltip" hidden></div>
+  <section id="sim-coach" aria-label="Guide" hidden></section>
+  <div id="sim-done" hidden></div>
+</div>
+<script>
+
+/* ==== data.js ==== */
+// data.js: the made-up practice from SCRIPT.md, one source of truth. Nothing here is a real client.
+(function () {
+  'use strict';
+  var SIM = window.SIM = window.SIM || {};
+
+  var D = SIM.data = {};
+
+  D.practice = {
+    name: 'Alderbrook Dental',
+    dentist: 'Dr. Maya Lindqvist',
+    address: '418 Tamarack Lane',
+    city: 'Wren Hollow',
+    state: 'OH',
+    website: 'alderbrookdental.example',
+    clientNo: 58,          // made-up id shown in the sidebar's "Active client" box
+    strategyNo: 412,       // made-up id shown in the sidebar's "Active strategy" box
+    strategyName: '2027 SEO Content Calendar',
+    postsPerYear: 12,
+    seo: 'you@s8e8.com',
+    confirmDate: '12/10/2026',
+    planYear: 'January 2027 to December 2027'
+  };
+
+  // The 11 steps of the strategy workspace, in rail order, with each step's one-line subtitle.
+  D.groups = [
+    { name: 'Prepare', steps: ['profile', 'gather'] },
+    { name: 'Assess the evidence', steps: ['wanted', 'relevant', 'trusted', 'found', 'chosen'] },
+    { name: 'Build the strategy', steps: ['diagnosis', 'plan'] },
+    { name: 'Prepare for client review', steps: ['calendar', 'story'] }
+  ];
+  D.steps = {
+    profile:   { label: 'Practice profile', guidance: 'Confirm the offices and services the practice wants to grow.' },
+    gather:    { label: 'Gather', guidance: 'Review the evidence you can reuse and the cost of any new research.' },
+    wanted:    { label: 'Wanted', guidance: 'Check whether patients search for each service.' },
+    relevant:  { label: 'Relevant', guidance: 'Check whether the website answers the questions patients ask.' },
+    trusted:   { label: 'Trusted', guidance: 'Review the evidence patients see when they evaluate the practice.' },
+    found:     { label: 'Found', guidance: 'Compare the saved Maps searches and AI answers for each service.' },
+    chosen:    { label: 'Chosen', guidance: 'Check whether visibility leads to clicks, calls or visits.' },
+    diagnosis: { label: 'Diagnosis', guidance: 'Check the findings that the Plan needs to address.' },
+    plan:      { label: 'Plan', guidance: 'Review the work across the year before approving the Plan.' },
+    calendar:  { label: 'Draft calendar', guidance: 'Review the calendar briefs.' },
+    story:     { label: 'Strategy Story', guidance: 'Prepare the explanation the practice will see.' }
+  };
+  D.route = D.groups.reduce(function (all, g) { return all.concat(g.steps); }, []);
+  D.rail = {
+    saved: 'Completed steps are saved. Return here to continue.',
+    unsaved: 'This step has unsaved changes. Leaving discards them.',
+    saving: 'A save is in progress. Wait here for confirmation.',
+    waiting: 'Some research on this page waits until Gather is open again.',
+    running: 'The job is running on the server. Return here to check its progress.',
+    locked: 'Opens after the earlier steps are complete.'
+  };
+
+  // Source labels the practice page uses (short tag, long name in the hover).
+  D.sources = {
+    starter_priorities: { short: 'Service Priorities', long: 'Onboarding Service Priorities' },
+    checklist: { short: 'Checklist', long: 'Onboarding checklist' },
+    website: { short: 'Website', long: 'The website' },
+    doctor: { short: 'Doctor bio', long: 'Doctor bio' },
+    crm: { short: 'CRM', long: 'CRM' }
+  };
+
+  // What the practice profile holds before the walkthrough: 4 client priorities, 3 other offered services.
+  // `mentions` feed the source tag and its hover; `priorityBy` is the source that named it a priority.
+  function svc(key, name, topic, main, mentions) {
+    return { key: key, name: name, topic: topic, status: 'offered', main: main, teamAdded: false,
+      priorityBy: main ? ['starter_priorities'] : [], mentions: mentions };
+  }
+  D.services = [
+    svc('implants', 'Dental implants', 'implants_cat', true,
+      [{ source: 'starter_priorities', words: 'Dental implants' }, { source: 'website', date: 'Nov 30, 2026', words: 'Dental Implants' }]),
+    svc('clear_aligners', 'Clear aligners', 'orthodontics_cat', true,
+      [{ source: 'starter_priorities', words: 'Clear aligners' }, { source: 'website', date: 'Nov 30, 2026', words: 'Clear Aligners' }]),
+    svc('veneers', 'Veneers', 'cosmetic_whitening', true,
+      [{ source: 'starter_priorities', words: 'Veneers' }, { source: 'website', date: 'Nov 30, 2026', words: 'Veneers' }]),
+    svc('emergency_care', 'Emergency dental care', 'general_preventive', true,
+      [{ source: 'starter_priorities', words: 'Emergency dental care' }, { source: 'website', date: 'Nov 30, 2026', words: 'Emergency Care' }]),
+    svc('whitening', 'Teeth whitening', 'cosmetic_whitening', false,
+      [{ source: 'website', date: 'Nov 30, 2026', words: 'Teeth Whitening' }]),
+    svc('crowns', 'Dental crowns', 'crowns_bridges', false,
+      [{ source: 'website', date: 'Nov 30, 2026', words: 'Dental Crowns' }]),
+    svc('root_canal', 'Root canal treatment', 'restorative', false,
+      [{ source: 'website', date: 'Nov 30, 2026', words: 'Root Canal Treatment' }])
+  ];
+
+  D.gaps = [
+    { text: 'No insurance answers from the client', fix: 'Ask the client' },
+    { text: '1 doctor has no specialties listed', fix: 'Add doctor specialties' }
+  ];
+
+  // The 13 walkthroughs of SCRIPT.md section 3. The menu lists the ones not built yet as "Coming".
+  D.catalog = [
+    { id: 1, scene: 23, title: 'Switch to stations, read the step list' },
+    { id: 2, scene: 27, title: 'Practice profile' },
+    { id: 3, scene: 29, title: 'Gather: the research list' },
+    { id: 4, scene: 30, title: 'Gather: three approvals' },
+    { id: 5, scene: 32, title: 'Gather: progress and recovery' },
+    { id: 6, scene: 34, title: 'Wanted, in depth' },
+    { id: 7, scene: 35, title: 'Relevant, Trusted, Found, Chosen' },
+    { id: 8, scene: 37, title: 'Diagnosis' },
+    { id: 9, scene: 39, title: 'Draft, edit and approve the Plan' },
+    { id: 10, scene: 40, title: 'Send the moves to Asana' },
+    { id: 11, scene: 47, title: 'The draft calendar' },
+    { id: 12, scene: 52, title: 'Preview, the lock, send for review' },
+    { id: 13, scene: 56, title: 'The Story and the client link' }
+  ];
+
+  D.cornerLabel = 'Made-up practice. Nothing here is sent anywhere.';
+
+  // A fresh copy of the profile's services, so a walkthrough can change them and Start over can reset.
+  D.cloneServices = function () { return JSON.parse(JSON.stringify(D.services)); };
+})();
+
+
+/* ==== data-agency.js ==== */
+// data-agency.js: the agency's service list the service picker searches (44 services in 13 topics),
+// with each entry's plain "also called" names. Sub-services name their parent service.
+(function () {
+  'use strict';
+  var D = window.SIM.data;
+
+  D.topics = [
+    { key: 'general_preventive', name: 'General and preventive' },
+    { key: 'restorative', name: 'Restorative' },
+    { key: 'crowns_bridges', name: 'Crowns and bridges' },
+    { key: 'implants_cat', name: 'Implants' },
+    { key: 'cosmetic_whitening', name: 'Cosmetic and whitening' },
+    { key: 'orthodontics_cat', name: 'Orthodontics' },
+    { key: 'gum_care', name: 'Gum care' },
+    { key: 'oral_surgery_cat', name: 'Oral surgery' },
+    { key: 'sedation_comfort', name: 'Sedation and comfort' },
+    { key: 'kids', name: 'Kids' },
+    { key: 'tmj_sleep', name: 'TMJ and sleep' },
+    { key: 'facial_aesthetics', name: 'Facial aesthetics' },
+    { key: 'other', name: 'Other' }
+  ];
+
+  // [key, name, topic key, parent service key or null, other names]
+  var rows = [
+    ['cleanings', 'Cleanings and exams', 'general_preventive', null, ['hygiene', 'checkup', 'preventive care', 'prophylaxis']],
+    ['oral_cancer', 'Oral cancer screening', 'general_preventive', null, ['head and neck cancer screening']],
+    ['fillings', 'Fillings', 'restorative', null, ['tooth-colored fillings', 'composite restorations', 'cavity treatment']],
+    ['inlays_onlays', 'Inlays and onlays', 'restorative', null, []],
+    ['root_canal', 'Root canal treatment', 'restorative', null, ['endodontics', 'nerve treatment', 'pulp therapy']],
+    ['dentures', 'Dentures and partials', 'restorative', null, ['partial dentures', 'false teeth']],
+    ['full_mouth_recon', 'Full mouth reconstruction', 'restorative', null, ['full mouth rehabilitation', 'full mouth restoration', 'smile reconstruction']],
+    ['prosthodontics', 'Prosthodontics', 'restorative', null, []],
+    // The script calls this service "Dental crowns", so the made-up list does too.
+    ['crowns', 'Dental crowns', 'crowns_bridges', null, ['caps', 'ceramic crowns']],
+    ['same_day_crowns', 'Same-day crowns', 'crowns_bridges', 'crowns', ['CEREC', 'one-visit crowns', 'single-visit crowns']],
+    ['bridges', 'Bridges', 'crowns_bridges', null, ['dental bridge']],
+    ['implants', 'Dental implants', 'implants_cat', null, ['tooth implants', 'implant dentistry']],
+    ['all_on_x', 'All-on-X and full arch', 'implants_cat', 'implants', ['All-on-4', 'All-on-6', 'teeth in a day', 'teeth in an hour', 'smile in a day', 'fixed hybrid']],
+    ['implant_dentures', 'Implant-supported dentures', 'implants_cat', 'implants', ['snap-in dentures', 'snap-on dentures', 'overdentures', 'implant-retained dentures']],
+    ['cosmetic', 'Cosmetic dentistry and smile makeovers', 'cosmetic_whitening', null, ['smile design', 'aesthetic dentistry', 'esthetic dentistry', 'smile transformation']],
+    ['veneers', 'Veneers', 'cosmetic_whitening', null, ['Lumineers', 'porcelain veneers']],
+    ['bonding', 'Bonding', 'cosmetic_whitening', null, ['Bioclear']],
+    ['whitening', 'Teeth whitening', 'cosmetic_whitening', null, ['bleaching', 'tooth whitening']],
+    ['whitening_in_office', 'In-office whitening', 'cosmetic_whitening', 'whitening', ['Zoom', 'professional whitening']],
+    ['whitening_take_home', 'Take-home whitening', 'cosmetic_whitening', 'whitening', ['at-home whitening', 'whitening trays']],
+    ['orthodontics', 'Orthodontics', 'orthodontics_cat', null, ['ortho']],
+    ['clear_aligners', 'Clear aligners', 'orthodontics_cat', null, ['Invisalign', 'ClearCorrect', 'Spark', 'SureSmile', 'Candid']],
+    ['braces', 'Braces', 'orthodontics_cat', null, ['Damon', 'brackets', 'Six Month Smiles']],
+    ['periodontics', 'Gum disease treatment', 'gum_care', null, ['periodontics', 'gum therapy', 'scaling and root planing', 'deep cleaning', 'LANAP']],
+    ['gum_grafting', 'Gum grafting', 'gum_care', null, ['gingival graft', 'tissue graft', 'Pinhole']],
+    ['gum_contouring', 'Gum contouring', 'gum_care', null, ['gum reshaping', 'gum recontouring', 'gum lift', 'gingivectomy']],
+    ['oral_surgery', 'Oral surgery', 'oral_surgery_cat', null, ['maxillofacial surgery', 'surgical dentistry', 'dental surgery']],
+    ['extractions', 'Extractions', 'oral_surgery_cat', null, ['tooth removal', 'pulling teeth']],
+    ['wisdom_teeth', 'Wisdom teeth removal', 'oral_surgery_cat', 'extractions', ['third molar removal']],
+    ['bone_grafting', 'Bone and sinus grafting', 'oral_surgery_cat', null, ['sinus lift', 'ridge preservation', 'socket preservation']],
+    ['jaw_surgery', 'Jaw and reconstructive surgery', 'oral_surgery_cat', null, ['orthognathic surgery']],
+    ['frenectomy', 'Frenectomy and tongue tie', 'oral_surgery_cat', null, ['frenotomy']],
+    ['sedation', 'Sedation dentistry', 'sedation_comfort', null, ['sleep dentistry']],
+    ['sedation_iv', 'IV sedation', 'sedation_comfort', 'sedation', ['intravenous sedation']],
+    ['sedation_oral', 'Oral sedation', 'sedation_comfort', 'sedation', ['pill sedation']],
+    ['nitrous', 'Nitrous oxide', 'sedation_comfort', 'sedation', ['laughing gas']],
+    ['general_anesthesia', 'General anesthesia', 'sedation_comfort', 'sedation', ['general anaesthesia']],
+    ['pediatric', "Children's dentistry", 'kids', null, ['pediatric dentistry', 'kids dentistry', 'infant dental care']],
+    ['tmj', 'TMJ and TMD treatment', 'tmj_sleep', null, ['temporomandibular']],
+    // The real list also gives "airway dentistry" here; it is left out so the script's
+    // "sleep dentistry" search finds one service, as SCRIPT.md W2 step 8 says.
+    ['sleep_apnea', 'Sleep apnea and snoring', 'tmj_sleep', null, ['oral appliance therapy', 'sleep appliance']],
+    ['night_guards', 'Night and sports guards', 'tmj_sleep', null, ['mouthguards', 'occlusal guard', 'bite guard', 'bite splint']],
+    ['facial_esthetics', 'Botox and facial aesthetics', 'facial_aesthetics', null, ['dermal fillers', 'injectables', 'facial rejuvenation']],
+    ['laser', 'Laser dentistry', 'other', null, ['laser treatment']],
+    ['senior_mobile', 'Senior and mobile care', 'other', null, ['geriatric dentistry', 'mobile dentistry', 'house calls', 'nursing home visits']]
+  ];
+
+  D.agency = rows.map(function (r) {
+    return { key: r[0], name: r[1], topic: r[2], parent: r[3], also: r[4] };
+  });
+  D.agencyByKey = {};
+  D.agency.forEach(function (e) { D.agencyByKey[e.key] = e; });
+})();
+
+
+/* ==== engine.js ==== */
+// engine.js: the guided-step engine. A walkthrough is an ordered list of steps over one state object.
+// The screen is always redrawn from state, and going Back rebuilds the state by replaying the steps,
+// so every step can be reached from any other without the screen drifting.
+(function () {
+  'use strict';
+  var SIM = window.SIM = window.SIM || {};
+  SIM.walkthroughs = SIM.walkthroughs || {};
+
+  /** Register a walkthrough. See README.md for the shape. */
+  SIM.register = function (w) { SIM.walkthroughs[w.id] = w; };
+
+  SIM.esc = function (v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  };
+
+  // Anything a trainee could reasonably try to press. A press on one of these that is not
+  // the step's target (and not a free action) gets the gentle hint.
+  var PRESSABLE = 'a,button,input,select,textarea,label,summary,[role="button"],[role="option"],[data-act],[tabindex="0"]';
+  var NATIVE = 'button,a,input[type="checkbox"],input[type="radio"],label,summary';
+
+  var E = SIM.engine = {
+    w: null, i: 0, s: null, busy: false, finished: false,
+    hint: '', nudged: false, revealed: false, token: 0, stage: null
+  };
+
+  E.step = function () { return E.w && !E.finished ? E.w.steps[E.i] : null; };
+  E.total = function () { return E.w ? E.w.steps.length : 0; };
+  E.find = function (sel) { return sel ? E.stage.querySelector(sel) : null; };
+  E.target = function () { var st = E.step(); return st ? E.find(st.target) : null; };
+
+  /** Is this click inside the step's target (or one of its `also` selectors)? */
+  function hitsTarget(step, node) {
+    var sels = [step.target].concat(step.also || []);
+    for (var k = 0; k < sels.length; k += 1) {
+      var el = E.find(sels[k]);
+      if (el && el.contains(node)) return true;
+    }
+    return false;
+  }
+
+  E.isFree = function (name) {
+    var st = E.step(), w = E.w;
+    return !!name && ((w.free || []).indexOf(name) >= 0 || (st && (st.free || []).indexOf(name) >= 0));
+  };
+
+  /** The state as it stands when step `i` is the current one (i === total: everything done). */
+  E.build = function (i) {
+    var s = E.w.state(), steps = E.w.steps;
+    for (var j = 0; j < i && j < steps.length; j += 1) {
+      if (steps[j].enter) steps[j].enter(s);
+      if (steps[j].done) steps[j].done(s);
+    }
+    if (i < steps.length && steps[i].enter) steps[i].enter(s);
+    return s;
+  };
+
+  /** Redraw the screen from state, keeping scroll positions and the focused field. */
+  E.render = function () {
+    var st = E.stage, scroll = {}, act = document.activeElement, key = null, caret = null;
+    st.querySelectorAll('[data-scroll]').forEach(function (el) { scroll[el.dataset.scroll] = el.scrollTop; });
+    if (act && st.contains(act)) {
+      key = act.dataset.keep || null;
+      if (key && 'selectionStart' in act) { try { caret = act.selectionStart; } catch (e) { caret = null; } }
+    }
+    st.innerHTML = E.w.render(E.s, E);
+    st.querySelectorAll('[data-scroll]').forEach(function (el) {
+      if (scroll[el.dataset.scroll] != null) el.scrollTop = scroll[el.dataset.scroll];
+    });
+    if (key) {
+      var again = st.querySelector('[data-keep="' + key + '"]');
+      if (again) {
+        again.focus({ preventScroll: true });
+        if (caret != null) { try { again.setSelectionRange(caret, caret); } catch (e) { /* not a text field */ } }
+      }
+    }
+    (SIM.layoutHooks || []).forEach(function (fn) { fn(); });
+    if (SIM.bar) SIM.bar.render();
+    if (SIM.coach) SIM.coach.refresh();
+  };
+
+  /** Open step `i` (0-based), rebuilding the state from the start. */
+  E.go = function (i) {
+    E.token += 1;
+    E.busy = false; E.finished = false; E.hint = ''; E.nudged = false; E.revealed = false;
+    E.i = Math.max(0, Math.min(i, E.total() - 1));
+    E.s = E.build(E.i);
+    if (SIM.done) SIM.done.hide();
+    if (SIM.tip) SIM.tip.hide(true);
+    E.render();
+    E.settle();
+  };
+
+  /**
+   * Scroll an element into the comfortable middle of its own pane (the nearest [data-scroll]).
+   * Only that pane moves, so a page that embeds the simulator in an iframe never jumps.
+   */
+  SIM.scrollTo = function (el) {
+    var pane = el.closest('[data-scroll]');
+    if (!pane) return;
+    var pr = pane.getBoundingClientRect(), r = el.getBoundingClientRect(), pad = 70;
+    if (r.top >= pr.top + pad && r.bottom <= pr.bottom - pad) return;
+    if (r.height > pr.height - 2 * pad) pane.scrollTop += r.top - pr.top - pad;
+    else pane.scrollTop += (r.top + r.height / 2) - (pr.top + pr.height / 2);
+  };
+
+  /** Bring the target into view and put the keyboard on it (or on the coach mark's button). */
+  E.settle = function () {
+    var st = E.step(), el = E.target();
+    if (el) SIM.scrollTo(el);
+    if (!st) return;
+    if (st.kind === 'click' && el) {
+      var focusable = el.matches('button,a,input,[tabindex]') ? el : el.querySelector('button,a,input,[tabindex]');
+      if (focusable) { focusable.focus({ preventScroll: true }); return; }
+    }
+    if (SIM.coach) SIM.coach.focusPrimary();
+  };
+
+  E.open = function (id, at) {
+    E.w = SIM.walkthroughs[id];
+    if (!E.w) return false;
+    document.body.classList.add('sim-playing');
+    E.go(at || 0);
+    return true;
+  };
+
+  E.close = function () {
+    E.token += 1; E.w = null; E.finished = false; E.busy = false;
+    document.body.classList.remove('sim-playing');
+    if (SIM.done) SIM.done.hide();
+    if (SIM.tip) SIM.tip.hide(true);
+    if (SIM.coach) SIM.coach.refresh();
+  };
+
+  E.restart = function () { if (E.w) E.go(0); };
+
+  /** The trainee did the step: play its phases (button says "Switching…", and so on), then move on. */
+  E.complete = function () {
+    var step = E.step();
+    if (!step || E.busy) return;
+    var tok = ++E.token, k = 0;
+    var phases = typeof step.phases === 'function' ? step.phases(E.s) : (step.phases || []);
+    E.hint = '';
+    (function run() {
+      if (tok !== E.token) return;
+      if (k < phases.length) {
+        var p = phases[k]; k += 1;
+        E.busy = true;
+        p.set(E.s);
+        E.render();
+        window.setTimeout(run, p.ms || 0);
+        return;
+      }
+      E.busy = false;
+      if (E.i >= E.total() - 1) E.finish(); else E.go(E.i + 1);
+    })();
+  };
+
+  E.finish = function () {
+    var tok = ++E.token, w = E.w;
+    E.finished = true; E.busy = false; E.hint = '';
+    E.s = E.build(E.total());
+    if (SIM.tip) SIM.tip.hide(true);
+    E.render();
+    window.setTimeout(function () {
+      if (tok !== E.token) return;
+      if (SIM.done) SIM.done.show(w);
+      try { window.parent.postMessage({ type: 'sim-done', w: w.id }, '*'); } catch (e) { /* no parent */ }
+    }, w.doneDelay == null ? 700 : w.doneDelay);
+  };
+
+  /** Next: reads advance, hovers reveal then advance, clicks get a nudge (the trainee does those). */
+  E.next = function () {
+    var step = E.step();
+    if (!step || E.busy) return;
+    if (step.kind === 'read') { E.complete(); return; }
+    if (step.kind === 'hover') { if (E.revealed) E.complete(); else E.reveal(); return; }
+    E.nudge('Click the highlighted item to continue.');
+  };
+
+  E.back = function () {
+    if (!E.w || E.busy) return;
+    if (E.finished) { E.go(E.total() - 1); return; }
+    if (E.i > 0) E.go(E.i - 1);
+  };
+
+  E.reveal = function () {
+    if (E.revealed) return;
+    E.revealed = true; E.hint = '';
+    if (SIM.coach) { SIM.coach.refresh(); SIM.coach.focusPrimary(); }
+  };
+
+  E.nudge = function (text) {
+    E.hint = text; E.nudged = true;
+    if (SIM.coach) SIM.coach.refresh(true);
+  };
+  E.wrong = function () { E.nudge('Not that one yet.'); };
+
+  /** "Show me": the engine does the step for the trainee, so a wrong click is never a dead end. */
+  E.showMe = function () {
+    var step = E.step();
+    if (!step || E.busy) return;
+    if (step.kind === 'hover') E.reveal(); else E.complete();
+  };
+
+  function runAction(name, el, ev) {
+    var fn = E.w.actions && E.w.actions[name];
+    if (!fn) return false;
+    var redraw = fn(E.s, el, ev);
+    if (redraw !== false) E.render();
+    return true;
+  }
+
+  function onClick(ev) {
+    if (!E.w) return;
+    var node = ev.target;
+    if (node.closest('a')) ev.preventDefault();
+    if (E.busy) { ev.preventDefault(); return; }
+    if (E.finished) { if (node.closest(PRESSABLE)) ev.preventDefault(); return; }
+    var step = E.step();
+    if (step && step.kind === 'click' && hitsTarget(step, node)) { ev.preventDefault(); E.complete(); return; }
+    var act = node.closest('[data-act]');
+    if (act && E.isFree(act.dataset.act)) { runAction(act.dataset.act, act, ev); return; }
+    if (node.closest(PRESSABLE)) {
+      ev.preventDefault();
+      if (step && step.kind !== 'click' && hitsTarget(step, node)) return;   // pressing what you are reading is fine
+      E.wrong();
+    }
+  }
+
+  function onInput(ev) {
+    if (!E.w) return;
+    var el = ev.target.closest('[data-input]');
+    if (!el) return;
+    if (!E.busy && !E.finished && E.isFree(el.dataset.input)) { runAction(el.dataset.input, el, ev); return; }
+    E.render();            // put the field back as the state has it
+    if (!E.busy) E.wrong();
+  }
+
+  function onHover(ev) {
+    var step = E.step();
+    if (!step || step.kind !== 'hover' || E.revealed || E.busy) return;
+    if (hitsTarget(step, ev.target)) E.reveal();
+  }
+
+  function onKey(ev) {
+    if (!E.w) return;
+    var t = ev.target, step = E.step();
+    var typing = !!(t.matches && t.matches('input:not([type="checkbox"]):not([type="radio"]),textarea,select'));
+    if (ev.key === 'Escape' && SIM.tip) SIM.tip.hide(true);
+    if (E.busy) return;
+    // Enter or Space on a focused target that is not a native control counts as the click.
+    if (step && step.kind === 'click' && (ev.key === 'Enter' || (ev.key === ' ' && !typing))) {
+      var tgt = E.target();
+      if (tgt && (t === tgt || tgt.contains(t)) && !t.matches(NATIVE)) { ev.preventDefault(); E.complete(); return; }
+    }
+    // A zone that keeps its own keys (the service picker): arrows, Enter and Esc go to it first.
+    var zone = t.closest ? t.closest('[data-keys]') : null;
+    if (!zone && ev.key === 'Escape') zone = E.stage.querySelector('[data-keys]');   // Esc closes an open popover from anywhere
+    if (zone && !E.finished) {
+      if (E.isFree(zone.dataset.keys)) {
+        var fn = E.w.actions[zone.dataset.keys];
+        if (fn && fn(E.s, zone, ev) === true) { ev.preventDefault(); E.render(); return; }
+      }
+      if (typing) return;
+    }
+    if (typing || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    if (ev.key === 'ArrowRight' || ev.key === 'n' || ev.key === 'N') { ev.preventDefault(); if (!E.finished) E.next(); }
+    else if (ev.key === 'ArrowLeft' || ev.key === 'b' || ev.key === 'B') { ev.preventDefault(); E.back(); }
+  }
+
+  E.init = function () {
+    E.stage = document.getElementById('sim-stage');
+    E.stage.addEventListener('click', onClick);
+    E.stage.addEventListener('input', onInput);
+    E.stage.addEventListener('mouseover', onHover);
+    E.stage.addEventListener('focusin', function (ev) {
+      // Keyboard users reveal a hover step by tabbing onto the target.
+      var step = E.step();
+      if (step && step.kind === 'hover') onHover(ev);
+    });
+    document.addEventListener('keydown', onKey);
+  };
+})();
+
+
+/* ==== engine-coach.js ==== */
+// engine-coach.js: the coach mark (callout anchored to the step's target), the highlight ring,
+// and the hover cards every [data-tip] element gets instead of a native title tooltip.
+(function () {
+  'use strict';
+  var SIM = window.SIM, E = SIM.engine, esc = SIM.esc;
+  var ring, coach, tipEl, lastKey = '', cycleStart = 0;
+  var KIND = { read: 'Read', click: 'Your turn', hover: 'Hover' };
+
+  // ---------- hover cards ----------
+  var tip = SIM.tip = { el: null, timer: null, pinned: false };
+
+  function tipSource(el) {
+    if (!el || !el.closest) return null;
+    return el.closest('[data-tip],[data-tip-html]') || null;
+  }
+  function tipFill(src) {
+    var head = src.dataset.tipHead, html = src.dataset.tipHtml;
+    tipEl.className = html ? 'sim-tip is-card' : 'sim-tip';
+    tipEl.style.width = (src.dataset.tipW || (html ? 320 : 280)) + 'px';
+    tipEl.innerHTML = html ? html
+      : (head ? '<span class="sim-tip-head">' + esc(head) + '</span>' : '') + '<span class="sim-tip-text">' + esc(src.dataset.tip) + '</span>';
+  }
+  function tipPlace(src) {
+    var r = src.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight, m = 8;
+    var left = Math.max(m, Math.min(r.left, window.innerWidth - w - m));
+    var below = window.innerHeight - r.bottom >= h + 14;
+    tipEl.style.left = left + 'px';
+    tipEl.style.top = (below ? r.bottom + 6 : Math.max(m, r.top - h - 6)) + 'px';
+  }
+  tip.show = function (src, pinned) {
+    window.clearTimeout(tip.timer);
+    tip.el = src; tip.pinned = !!pinned;
+    tipFill(src);
+    tipEl.hidden = false;
+    tipPlace(src);
+  };
+  tip.hide = function (force) {
+    window.clearTimeout(tip.timer);
+    if (tip.pinned && !force) return;
+    tip.el = null; tip.pinned = false;
+    if (tipEl) tipEl.hidden = true;
+  };
+  /** Keep the target's hover card open while a hover step is being read. */
+  tip.pin = function (target) {
+    var src = tipSource(target) || (target && target.querySelector('[data-tip],[data-tip-html]'));
+    if (src) tip.show(src, true);
+  };
+  function tipOver(ev) {
+    var src = tipSource(ev.target);
+    if (tip.pinned) return;
+    if (!src) { tip.hide(); return; }
+    if (src === tip.el) return;
+    window.clearTimeout(tip.timer);
+    tip.timer = window.setTimeout(function () { if (document.contains(src)) tip.show(src, false); }, 120);
+  }
+
+  // ---------- coach mark ----------
+  var C = SIM.coach = {};
+
+  function coachHtml(step) {
+    var i = E.i, n = E.total(), read = step.kind === 'read', hover = step.kind === 'hover';
+    var primary = '';
+    if (read || (hover && E.revealed)) primary = '<button type="button" class="sim-btn sim-btn-go" data-coach="next">Got it</button>';
+    var show = '';
+    if (!E.busy && ((hover && !E.revealed) || (step.kind === 'click' && E.nudged))) {
+      show = '<button type="button" class="sim-link" data-coach="show">Show me</button>';
+    }
+    return '' +
+      '<div class="sim-coach-head"><span class="sim-coach-num" aria-hidden="true">' + (i + 1) + '</span>' +
+        '<span class="sim-coach-kind">' + KIND[step.kind] + '</span></div>' +
+      '<p class="sim-coach-say">' + esc(step.say) + '</p>' +
+      '<p class="sim-coach-text">' + esc(step.text) + '</p>' +
+      (step.tryIt ? '<p class="sim-coach-try">' + esc(step.tryIt) + '</p>' : '') +
+      (E.lost && step.lost ? '<p class="sim-coach-hint" role="status">' + esc(step.lost) + '</p>' : '') +
+      '<p class="sim-coach-hint' + (E.hint ? '' : ' is-empty') + '" role="status">' + esc(E.hint) + '</p>' +
+      '<div class="sim-coach-foot">' +
+        '<span class="sim-coach-count">Step ' + (i + 1) + ' of ' + n + '</span>' +
+        '<span class="sim-coach-btns">' + show +
+          '<button type="button" class="sim-btn" data-coach="back"' + (i === 0 || E.busy ? ' disabled' : '') + '>Back</button>' +
+          primary +
+        '</span>' +
+      '</div>' +
+      '<span class="sim-coach-arrow" aria-hidden="true"></span>';
+  }
+
+  /** Redraw the coach mark's words (only when they changed, so focus and animation survive). */
+  C.refresh = function (shake) {
+    if (!coach) return;
+    var step = E.step();
+    if (!step) { coach.hidden = true; ring.hidden = true; lastKey = ''; return; }
+    var target = E.target();
+    E.lost = !target;
+    if (E.busy && !target) { coach.hidden = true; ring.hidden = true; lastKey = ''; return; }   // mid-change: the target is gone on purpose
+    var key = [E.w.id, E.i, E.hint, E.nudged, E.revealed, E.busy, E.lost].join('|');
+    if (key !== lastKey) {
+      var hadFocus = coach.contains(document.activeElement) ? document.activeElement.dataset.coach : null;
+      if (key.split('|').slice(0, 2).join('|') !== lastKey.split('|').slice(0, 2).join('|')) {
+        cycleStart = Date.now();
+        glide();
+      }
+      coach.innerHTML = coachHtml(step);
+      coach.hidden = false;
+      lastKey = key;
+      if (hadFocus) { var b = coach.querySelector('[data-coach="' + hadFocus + '"]'); if (b) b.focus({ preventScroll: true }); }
+    }
+    if (shake) {
+      coach.classList.remove('is-shake'); ring.classList.remove('is-pulse');
+      void coach.offsetWidth;
+      coach.classList.add('is-shake'); ring.classList.add('is-pulse');
+    }
+    if (step.kind === 'hover' && E.revealed && target && !tip.pinned) tip.pin(target);
+    place();
+  };
+
+  C.focusPrimary = function () {
+    if (!coach || coach.hidden) return;
+    var b = coach.querySelector('[data-coach="next"]') || coach.querySelector('[data-coach="show"]');
+    if (b) b.focus({ preventScroll: true });
+  };
+
+  /** Let the ring and coach mark slide to a new step's target; scrolling afterwards moves them at once. */
+  function glide() {
+    var had = !coach.hidden && !ring.hidden;
+    if (!had) return;
+    ring.classList.add('is-moving'); coach.classList.add('is-moving');
+    window.clearTimeout(glide.timer);
+    glide.timer = window.setTimeout(function () { ring.classList.remove('is-moving'); coach.classList.remove('is-moving'); }, 420);
+  }
+
+  function setBox(el, x, y, w, h) {
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+    if (w != null) { el.style.width = w + 'px'; el.style.height = h + 'px'; }
+  }
+
+  /** Put the ring on the target and the coach mark beside it, wherever there is room. */
+  function place() {
+    var step = E.step();
+    if (!step || !coach || coach.hidden) return;
+    var target = E.target(), vw = window.innerWidth, vh = window.innerHeight, top = 52, m = 10;
+    var cw = coach.offsetWidth, ch = coach.offsetHeight;
+    if (!target) {
+      ring.hidden = true;
+      coach.dataset.side = 'none';
+      setBox(coach, vw - cw - 20, vh - ch - 20);
+      return;
+    }
+    var ringOn = target;
+    if (step.cycle && step.cycle.length) {
+      var turn = Math.floor((Date.now() - cycleStart) / 1500) % step.cycle.length;
+      ringOn = E.find(step.cycle[turn]) || target;
+    }
+    var rr = ringOn.getBoundingClientRect();
+    ring.hidden = false;
+    setBox(ring, rr.left - 5, rr.top - 5, rr.width + 10, rr.height + 10);
+
+    var r = target.getBoundingClientRect(), gap = 18;
+    var order = [step.place, 'right', 'left', 'bottom', 'top'].filter(Boolean);
+    var spot = null;
+    for (var k = 0; k < order.length && !spot; k += 1) {
+      var side = order[k], x, y;
+      if (side === 'right' || side === 'left') {
+        x = side === 'right' ? r.right + gap : r.left - gap - cw;
+        y = Math.max(top, Math.min(r.top + Math.min(r.height / 2, 60) - 40, vh - ch - m));
+        if (x >= m && x + cw <= vw - m) spot = { side: side, x: x, y: y };
+      } else {
+        y = side === 'bottom' ? r.bottom + gap : r.top - gap - ch;
+        x = Math.max(m, Math.min(r.left + r.width / 2 - cw / 2, vw - cw - m));
+        if (y >= top && y + ch <= vh - m) spot = { side: side, x: x, y: y };
+      }
+    }
+    if (!spot) spot = { side: 'none', x: vw - cw - 20, y: vh - ch - 20 };
+    coach.dataset.side = spot.side;
+    setBox(coach, spot.x, spot.y);
+    var arrow = coach.querySelector('.sim-coach-arrow');
+    if (arrow) {
+      if (spot.side === 'right' || spot.side === 'left') {
+        var ay = Math.max(16, Math.min(r.top + Math.min(r.height / 2, 60) - spot.y, ch - 16));
+        arrow.style.top = ay + 'px'; arrow.style.left = '';
+      } else {
+        var ax = Math.max(16, Math.min(r.left + r.width / 2 - spot.x, cw - 16));
+        arrow.style.left = ax + 'px'; arrow.style.top = '';
+      }
+    }
+  }
+
+  function loop() {
+    if (E.w && !E.finished) {
+      var lost = !E.target();
+      if (lost !== E.lost || (E.busy && lost)) C.refresh(); else place();
+      if (tip.el && !tipEl.hidden) { if (document.contains(tip.el)) tipPlace(tip.el); else tip.hide(true); }
+    }
+    window.requestAnimationFrame(loop);
+  }
+
+  C.init = function () {
+    ring = document.getElementById('sim-ring');
+    coach = document.getElementById('sim-coach');
+    tipEl = document.getElementById('sim-tip');
+    coach.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-coach]');
+      if (!b || b.disabled) return;
+      if (b.dataset.coach === 'next') E.next();
+      else if (b.dataset.coach === 'back') E.back();
+      else if (b.dataset.coach === 'show') E.showMe();
+    });
+    document.addEventListener('mouseover', tipOver);
+    document.addEventListener('focusin', function (ev) {
+      var src = tipSource(ev.target);
+      if (src && !tip.pinned && src.matches(':focus-visible, :focus-within')) tip.show(src, false);
+    });
+    document.addEventListener('focusout', function () { tip.hide(); });
+    document.addEventListener('scroll', function () { tip.hide(); }, true);
+    window.requestAnimationFrame(loop);
+  };
+})();
+
+
+/* ==== engine-ui.js ==== */
+// engine-ui.js: the simulator's own chrome around the rendition: the top bar (progress, Start over),
+// the menu of walkthroughs, and the completion card.
+(function () {
+  'use strict';
+  var SIM = window.SIM, E = SIM.engine, esc = SIM.esc, D = SIM.data;
+  var embedded = false;
+  try { embedded = window.parent !== window; } catch (e) { embedded = true; }
+  SIM.embedded = embedded;
+
+  // ---------- top bar ----------
+  var bar = SIM.bar = { el: null, key: '' };
+
+  bar.render = function () {
+    var el = bar.el;
+    if (!el) return;
+    var w = E.w;
+    var key = w ? [w.id, E.i, E.finished].join('|') : 'menu';
+    if (key === bar.key) return;
+    bar.key = key;
+    if (!w) {
+      el.innerHTML = '<span class="sim-bar-name">SEO strategy simulator</span>' +
+        '<span class="sim-bar-corner">' + esc(D.cornerLabel) + '</span>';
+      return;
+    }
+    var n = E.total(), now = E.finished ? n : E.i, segs = '';
+    for (var k = 0; k < n; k += 1) {
+      segs += '<span class="sim-seg' + (k < now ? ' is-done' : k === now ? ' is-now' : '') + '"></span>';
+    }
+    el.innerHTML =
+      '<span class="sim-bar-name">Walkthrough ' + w.id + '<span class="sim-bar-title">' + esc(w.title) + '</span></span>' +
+      '<span class="sim-bar-progress" role="img" aria-label="' + (E.finished ? 'All ' + n + ' steps done' : 'Step ' + (E.i + 1) + ' of ' + n) + '">' +
+        '<span class="sim-segs">' + segs + '</span>' +
+        '<span class="sim-bar-count">' + (E.finished ? 'All ' + n + ' steps done' : 'Step ' + (E.i + 1) + ' of ' + n) + '</span>' +
+      '</span>' +
+      '<span class="sim-bar-actions">' +
+        '<button type="button" class="sim-bar-btn" data-bar="restart">Start over</button>' +
+        (embedded ? '' : '<button type="button" class="sim-bar-btn" data-bar="menu">All walkthroughs</button>') +
+      '</span>' +
+      '<span class="sim-bar-corner">' + esc(D.cornerLabel) + '</span>';
+  };
+
+  // ---------- menu ----------
+  var menu = SIM.menu = {};
+
+  menu.show = function () {
+    E.close();
+    bar.key = '';
+    bar.render();
+    var rows = D.catalog.map(function (c) {
+      var built = !!SIM.walkthroughs[c.id];
+      return '<li class="sim-menu-row' + (built ? '' : ' is-coming') + '">' +
+        '<span class="sim-menu-no">Walkthrough ' + c.id + '</span>' +
+        '<span class="sim-menu-title">' + esc(c.title) + '</span>' +
+        '<span class="sim-menu-scene">Scene ' + c.scene + '</span>' +
+        (built
+          ? '<button type="button" class="sim-btn sim-btn-go" data-open="' + c.id + '">Start</button>'
+          : '<span class="sim-tag">Coming</span>') +
+        '</li>';
+    }).join('');
+    E.stage.innerHTML =
+      '<div class="sim-menu" data-scroll="menu"><div class="sim-menu-inner">' +
+        '<p class="sim-menu-eyebrow">From search to schedule</p>' +
+        '<h1 class="sim-menu-h">SEO strategy simulator</h1>' +
+        '<p class="sim-menu-sub">Thirteen guided walkthroughs of the SEO strategy workspace, on a made-up practice. ' +
+          'You click the real controls; a coach mark explains each one.</p>' +
+        '<ul class="sim-menu-list">' + rows + '</ul>' +
+        '<p class="sim-menu-keys">Keys: Enter or Space presses the highlighted control. Right arrow or N is Next, left arrow or B is Back. Esc closes a popover.</p>' +
+      '</div></div>';
+  };
+
+  // ---------- completion card ----------
+  var done = SIM.done = { el: null };
+
+  done.show = function (w) {
+    var d = w.complete || {}, next = SIM.walkthroughs[w.id + 1];
+    var learned = (d.learned || []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('');
+    done.el.innerHTML =
+      '<div class="sim-done-card" role="dialog" aria-modal="true" aria-labelledby="sim-done-h">' +
+        '<p class="sim-done-eyebrow">Walkthrough ' + w.id + ' complete</p>' +
+        '<h2 id="sim-done-h" class="sim-done-h">' + esc(w.title) + '</h2>' +
+        (d.lead ? '<p class="sim-done-lead">' + esc(d.lead) + '</p>' : '') +
+        (learned ? '<p class="sim-done-label">What you learned</p><ul class="sim-done-list">' + learned + '</ul>' : '') +
+        '<div class="sim-done-btns">' +
+          '<button type="button" class="sim-btn" data-done="restart">Start over</button>' +
+          (embedded ? '' : '<button type="button" class="sim-btn" data-done="menu">All walkthroughs</button>') +
+          (next ? '<button type="button" class="sim-btn sim-btn-go" data-done="next">Next walkthrough</button>' : '') +
+        '</div>' +
+      '</div>';
+    done.el.hidden = false;
+    var first = done.el.querySelector('.sim-btn-go') || done.el.querySelector('button');
+    if (first) first.focus();
+  };
+  done.hide = function () { if (done.el) { done.el.hidden = true; done.el.innerHTML = ''; } };
+
+  // ---------- boot ----------
+  SIM.start = function () {
+    bar.el = document.getElementById('sim-bar');
+    done.el = document.getElementById('sim-done');
+    E.init();
+    SIM.coach.init();
+
+    bar.el.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-bar]');
+      if (!b) return;
+      if (b.dataset.bar === 'restart') E.restart(); else menu.show();
+    });
+    done.el.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-done]');
+      if (!b || !E.w) return;
+      var id = E.w.id;
+      if (b.dataset.done === 'restart') E.restart();
+      else if (b.dataset.done === 'menu') menu.show();
+      else if (b.dataset.done === 'next') { bar.key = ''; E.open(id + 1); }
+    });
+    E.stage.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-open]');
+      if (b && !E.w) { bar.key = ''; E.open(Number(b.dataset.open)); }
+    });
+
+    // ?w=2 opens walkthrough 2. ?w=2&step=5 opens it at step 5 (for builders and screenshots);
+    // &reveal=1 also shows a hover step's card, and &end=1 jumps to the completion card.
+    var q = new URLSearchParams(window.location.search);
+    var id = Number(q.get('w')), at = Math.max(0, Number(q.get('step') || 1) - 1);
+    if (id && SIM.walkthroughs[id]) {
+      E.open(id, at);
+      if (q.get('end')) E.finish();
+      else if (q.get('reveal')) E.reveal();
+    } else {
+      menu.show();
+    }
+  };
+})();
+
+
+/* ==== kit.js ==== */
+// kit.js: HTML builders for the app chrome every walkthrough shares: icons, the left sidebar,
+// the page frame, and small parts (hover-card attributes, verdict badges, training notes).
+(function () {
+  'use strict';
+  var SIM = window.SIM, esc = SIM.esc, D = SIM.data;
+  var ui = SIM.ui = {};
+
+  // Thin line icons, 24 x 24, drawn with stroke (the app uses the same style of icon).
+  var ICONS = {
+    home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
+    users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+    file: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8',
+    layers: 'M12 2 2 7l10 5 10-5zM2 12l10 5 10-5M2 17l10 5 10-5',
+    tools: 'M14.7 6.3a4 4 0 0 0 5 5L11 20a2.1 2.1 0 0 1-3-3zM5 5l4 4M3 3l2 2',
+    clipboard: 'M9 2h6v4H9zM15 4h3a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3M9 14l2 2 4-4',
+    book: 'M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2zM22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z',
+    eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6',
+    trend: 'M3 17l6-6 4 4 8-8M15 7h6v6',
+    grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+    search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16M21 21l-4.3-4.3',
+    chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+    pin: 'M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.800 7 12 7 12zM12 12.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5',
+    arrowLeft: 'M19 12H5M12 19l-7-7 7-7',
+    arrowRight: 'M5 12h14M12 5l7 7-7 7',
+    chevLeft: 'M15 18l-6-6 6-6',
+    chevRight: 'M9 18l6-6-6-6',
+    chevDown: 'M6 9l6 6 6-6',
+    message: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
+    logout: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
+    gear: 'M12 15.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900l2.100 2.100M17 17l2.100 2.100M4.900 19.100 7 17M17 7l2.100-2.100',
+    check: 'M20 6 9 17l-5-5',
+    x: 'M18 6 6 18M6 6l12 12',
+    info: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 16v-4M12 8h.01',
+    clock: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 6v6l4 2',
+    refresh: 'M21 12a9 9 0 1 1-3-6.700M21 3v6h-6',
+    external: 'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3',
+    terminal: 'M4 17l6-5-6-5M12 19h8'
+  };
+  var STAR = 'M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z';
+
+  /** An inline line icon: ui.icon('trend', 16). */
+  ui.icon = function (name, size) {
+    var s = size || 18;
+    return '<svg class="oq-ico" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (ICONS[name] || '') + '"/></svg>';
+  };
+  ui.star = function (size) {
+    var s = size || 15;
+    return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="' + STAR + '"/></svg>';
+  };
+
+  /** Attributes for a hover card (never a native title): ui.tip('text', 'Heading'). */
+  ui.tip = function (text, heading) {
+    return ' data-tip="' + esc(text) + '"' + (heading ? ' data-tip-head="' + esc(heading) + '"' : '');
+  };
+  /** Attributes for a hover card with its own HTML (lists of sources and the like). */
+  ui.tipHtml = function (html, width) {
+    return ' data-tip-html="' + esc(html) + '"' + (width ? ' data-tip-w="' + width + '"' : '');
+  };
+
+  /** A verdict badge: ui.badge('Strong' | 'Weak' | 'Not enough data', { hover: true }). */
+  ui.badge = function (verdict, opts) {
+    var o = opts || {};
+    var cls = verdict === 'Strong' ? 'is-strong' : verdict === 'Weak' ? 'is-weak' : 'is-nodata';
+    var texts = {
+      'Strong': 'The evidence supports this service on the question above.',
+      'Weak': 'The evidence does not support this service on the question above.',
+      'Not enough data': 'The available evidence is too limited to judge this service.'
+    };
+    return '<span class="oq-badge ' + cls + (o.hover ? ' has-tip' : '') + '"' +
+      (o.hover ? ' tabindex="0"' + ui.tip(o.text || texts[verdict], verdict) : '') + '>' + esc(verdict) + '</span>';
+  };
+
+  /** A note that is the trainer talking, not the app: dashed frame with a small label. */
+  ui.note = function (label, html, attrs) {
+    return '<aside class="sim-note"' + (attrs || '') + '><span class="sim-note-label">' + esc(label) + '</span>' + html + '</aside>';
+  };
+
+  // ---------- left sidebar ----------
+  var WORKSPACE = [['home', 'Home'], ['users', 'Clients'], ['file', 'Content Strategies'], ['layers', 'Production Hub'], ['tools', 'On-Page Optimization']];
+  var TOOLS = [['clipboard', 'Audit Hub'], ['book', 'SEO FAQ'], ['eye', 'AI Visibility'], ['trend', 'Market Trends'], ['pin', 'Grid Scan'],
+    ['search', 'Site Audit'], ['refresh', 'Crawl'], ['grid', 'Topics'], ['tools', 'Refiner'], ['search', 'Retrieval Simulator'],
+    ['layers', 'Query Fan-Out'], ['chart', 'Relevance Analyzer']];
+  var INSIGHTS = [['chart', 'SEO Dashboard'], ['clipboard', 'Client Status'], ['trend', 'Agency Analytics'], ['grid', 'Schematic'], ['gear', 'Admin']];
+
+  function navList(items, active) {
+    return items.map(function (it) {
+      return '<a href="#" class="oq-nav-item' + (it[1] === active ? ' is-active' : '') + '">' + ui.icon(it[0], 18) + '<span>' + esc(it[1]) + '</span></a>';
+    }).join('');
+  }
+  function scopeBox(o) {
+    var strategy = o.mode !== 'client';
+    var links = strategy ? ['Research', 'Calendar', 'Production', 'Client Review', 'Performance']
+      : ['Overview', 'Practice', 'Analytics', 'Site Content', 'Settings'];
+    return '<div class="oq-scope">' +
+      '<div class="oq-scope-label">' + (strategy ? 'Active strategy' : 'Active client') + '</div>' +
+      '<div class="oq-scope-id">' + (strategy ? 'Strategy #' + D.practice.strategyNo : 'Client #' + D.practice.clientNo) + '</div>' +
+      links.map(function (l) {
+        return '<a href="#" class="oq-scope-link' + (l === o.scopeActive ? ' is-active' : '') + '"><span class="oq-scope-dot"></span>' + esc(l) + '</a>';
+      }).join('') +
+      '<div class="oq-scope-foot">' + (strategy ? '<a href="#" class="oq-scope-quiet">More ·</a>' : '<span></span>') +
+        '<a href="#" class="oq-scope-quiet">' + (strategy ? 'Exit strategy' : 'Exit client') + '</a></div>' +
+    '</div>';
+  }
+
+  /** The app's left sidebar. opts: { mode: 'strategy' | 'client', active: 'Content Strategies', scopeActive: 'Practice' } */
+  ui.sidebar = function (opts) {
+    var o = opts || {};
+    return '<aside class="oq-side">' +
+      '<div class="oq-side-top"><a href="#" class="oq-logo" aria-label="Home"><span></span></a>' +
+        '<button type="button" class="oq-side-collapse" aria-label="Collapse sidebar">' + ui.icon('chevLeft', 14) + '</button></div>' +
+      '<div class="oq-side-scroll" data-scroll="side">' + scopeBox(o) +
+        '<div class="oq-nav-label">Workspace</div>' + navList(WORKSPACE, o.active) +
+        '<div class="oq-nav-label">Tools</div>' + navList(TOOLS, o.active) +
+        '<div class="oq-nav-label">Insights</div>' + navList(INSIGHTS, o.active) +
+      '</div>' +
+      '<div class="oq-side-foot">' +
+        '<div class="oq-user"><span class="oq-avatar">YO<i></i></span><span><b>You</b><small>' + esc(D.practice.seo) + '</small></span></div>' +
+        '<div class="oq-side-links"><a href="#">' + ui.icon('message', 14) + ' Feedback</a><a href="#">' + ui.icon('logout', 14) + ' Log out</a></div>' +
+      '</div>' +
+    '</aside>';
+  };
+
+  /**
+   * The whole app frame: sidebar on the left, one scrolling pane on the right.
+   * opts: { sidebar: {...}, main: html, tone: 'white' | 'warm' | 'grey', scroll: 'key' }
+   * Give each page its own `scroll` key so a new page starts at the top.
+   */
+  ui.app = function (opts) {
+    return '<div class="oq-app">' + ui.sidebar(opts.sidebar) +
+      '<div class="oq-main is-' + (opts.tone || 'white') + '" data-scroll="' + esc(opts.scroll || 'main') + '">' + opts.main +
+        '<span class="oq-fab" aria-hidden="true">' + ui.icon('terminal', 20) + '</span>' +
+      '</div></div>';
+  };
+})();
+
+
+/* ==== kit-workspace.js ==== */
+// kit-workspace.js: the strategy workspace frame shared by W1 to W13: the page header line,
+// the big white card, the "Strategy progress" rail and the open step's header.
+(function () {
+  'use strict';
+  var SIM = window.SIM, esc = SIM.esc, D = SIM.data, ui = SIM.ui;
+
+  function status(ws, key) {
+    if (ws.done.indexOf(key) >= 0) return 'done';
+    return key === ws.current ? 'current' : 'locked';
+  }
+
+  /**
+   * The rail. ws: {
+   *   done: ['profile', ...]   finished step keys
+   *   current: 'gather'        the step the strategy is on (everything after it is locked)
+   *   shown: 'profile'         the step open on the right (defaults to current)
+   *   message: 'unsaved'       key of D.rail, or omit for "Completed steps are saved..."
+   *   performance: true        the Practice performance link is the open page
+   * }
+   */
+  ui.rail = function (ws) {
+    var shown = ws.shown || ws.current, count = ws.done.length, total = D.route.length;
+    var groups = D.groups.map(function (g, gi) {
+      var items = g.steps.map(function (key) {
+        var st = status(ws, key), n = D.route.indexOf(key) + 1;
+        var mark = '<span class="oq-rail-mark" aria-hidden="true">' + (st === 'done' ? '✓' : n) + '</span>';
+        var label = esc(D.steps[key].label);
+        if (st === 'locked') {
+          return '<span class="oq-rail-locked" tabindex="0" data-t="rail-' + key + '"' + ui.tip(D.rail.locked) + '>' +
+            '<button type="button" class="oq-rail-step" disabled tabindex="-1">' + mark + label + '</button></span>';
+        }
+        return '<button type="button" class="oq-rail-step" data-t="rail-' + key + '" data-act="rail:' + key + '"' +
+          (!ws.performance && key === shown ? ' aria-current="step"' : '') + '>' + mark + label + '</button>';
+      }).join('');
+      if (g.steps.indexOf('chosen') >= 0) {
+        items += '<button type="button" class="oq-rail-step oq-rail-perf" data-t="rail-performance" data-act="rail:performance"' +
+          (ws.performance ? ' aria-current="page"' : '') + '>' + ui.icon('trend', 16) + 'Practice performance</button>';
+      }
+      return '<section class="oq-rail-group" data-t="rail-group-' + gi + '"><h3>' + esc(g.name) + '</h3>' + items + '</section>';
+    }).join('');
+    return '<nav class="oq-rail" aria-label="Strategy progress">' +
+      '<a href="#" class="oq-rail-back" data-t="rail-back" data-act="rail:overview">' + ui.icon('arrowLeft', 15) + '<span>Back to strategy overview</span></a>' +
+      '<div data-t="rail-progress">' +
+        '<h2>Strategy progress</h2>' +
+        '<p data-t="rail-count">' + count + ' of ' + total + ' steps complete</p>' +
+        '<div class="oq-progress" role="progressbar" aria-label="Completed strategy steps" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + count + '">' +
+          '<span style="width:' + (count / total * 100) + '%"></span></div>' +
+        '<p class="oq-rail-status" role="status" data-t="rail-status">' + esc(D.rail[ws.message] || D.rail.saved) + '</p>' +
+      '</div>' +
+      '<div data-t="rail-groups">' + groups + '</div>' +
+    '</nav>';
+  };
+
+  /** The open step's header: "Step N of 11 · Group", the step name, its one-line subtitle. */
+  ui.stepHeader = function (ws) {
+    var shown = ws.shown || ws.current, n = D.route.indexOf(shown) + 1;
+    var group = D.groups.filter(function (g) { return g.steps.indexOf(shown) >= 0; })[0];
+    var back = shown !== ws.current
+      ? '<button type="button" class="oq-link" data-t="return-current" data-act="rail:' + ws.current + '">Return to ' + esc(D.steps[ws.current].label) + '</button>' : '';
+    return '<header class="oq-step-head" data-t="step-head">' +
+      '<small>Step ' + n + ' of ' + D.route.length + ' · ' + esc(group.name) + '</small>' +
+      '<h2>' + esc(D.steps[shown].label) + '</h2>' +
+      '<p>' + esc(D.steps[shown].guidance) + '</p>' + back +
+    '</header>';
+  };
+
+  /**
+   * The full workspace page for one step: ui.workspace(ws, bodyHtml) returns the app frame.
+   * `ws` is the rail object above; `body` is the step's own content (cards, lists, buttons).
+   */
+  ui.workspace = function (ws, body) {
+    var main =
+      '<div class="oq-page-head"><h1>' + esc(D.practice.name) + ' · SEO strategy</h1>' +
+        '<a href="#" class="oq-page-link" data-t="overview-link" data-act="rail:overview">Strategy overview</a></div>' +
+      '<section class="oq-workspace" aria-label="SEO strategy">' + ui.rail(ws) +
+        '<div class="oq-station">' + ui.stepHeader(ws) + body + '</div>' +
+      '</section>';
+    return ui.app({
+      sidebar: { mode: 'strategy', active: 'Content Strategies' },
+      main: main, tone: 'white', scroll: 'workspace-' + (ws.shown || ws.current)
+    });
+  };
+
+  /**
+   * A disclosure with the browser's triangle marker, as the app's "Compare all five verdicts" line:
+   * ui.disclosure({ open, label, t, act, body, quiet }). `quiet` is the small grey kind.
+   */
+  ui.disclosure = function (o) {
+    return '<div class="oq-disclosure' + (o.open ? ' is-open' : '') + (o.quiet ? ' is-quiet' : '') + '">' +
+      '<button type="button" class="oq-disclosure-btn" aria-expanded="' + (o.open ? 'true' : 'false') + '"' +
+        (o.t ? ' data-t="' + esc(o.t) + '"' : '') + (o.act ? ' data-act="' + esc(o.act) + '"' : '') + '>' +
+        '<span class="oq-disclosure-mark" aria-hidden="true"></span><span>' + esc(o.label) + '</span></button>' +
+      (o.open ? '<div class="oq-disclosure-body">' + o.body + '</div>' : '') +
+    '</div>';
+  };
+
+  /**
+   * The pale teal open/close button on a Gather card ("View phrases" with a down chevron, "Collapse" when open):
+   * ui.expandButton({ open, label, t, act }).
+   */
+  ui.expandButton = function (o) {
+    return '<button type="button" class="oq-btn-soft" aria-expanded="' + (o.open ? 'true' : 'false') + '"' +
+      (o.t ? ' data-t="' + esc(o.t) + '"' : '') + (o.act ? ' data-act="' + esc(o.act) + '"' : '') + '>' +
+      '<span>' + esc(o.open ? 'Collapse' : o.label) + '</span><span class="oq-btn-soft-chev' + (o.open ? ' is-up' : '') + '">' + ui.icon('chevDown', 15) + '</span></button>';
+  };
+
+  /** A centred dialog over the page: ui.dialog({ title, body, footer, t }). Put it last in the page HTML. */
+  ui.dialog = function (o) {
+    return '<div class="oq-dialog-veil"><div class="oq-dialog" role="dialog" aria-modal="true"' + (o.t ? ' data-t="' + esc(o.t) + '"' : '') + '>' +
+      '<h3 class="oq-dialog-title">' + esc(o.title) + '</h3>' +
+      '<div class="oq-dialog-body">' + o.body + '</div>' +
+      (o.footer ? '<div class="oq-dialog-foot">' + o.footer + '</div>' : '') +
+    '</div></div>';
+  };
+})();
+
+
+/* ==== picker.js ==== */
+// picker.js: the searchable service picker ("+ Add a service"): the agency's services grouped by topic,
+// a search that also matches other names ("bleaching" finds Teeth whitening), ticks, and the pinned Add bar.
+// It keeps no state of its own: the walkthrough holds a picker state object and hands it in.
+(function () {
+  'use strict';
+  var SIM = window.SIM, esc = SIM.esc;
+  var P = SIM.picker = {};
+
+  P.newState = function () { return { open: false, query: '', picked: [], hide: false, active: null }; };
+
+  // ----- search text matching: ignores case, accents and punctuation -----
+  function fold(original) {
+    var text = '', at = [];
+    for (var i = 0; i < original.length; i += 1) {
+      var plain = original[i].normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+      for (var j = 0; j < plain.length; j += 1) {
+        var out = /[a-z0-9]/.test(plain[j]) ? plain[j] : ' ';
+        if (out === ' ' && (text === '' || text.charAt(text.length - 1) === ' ')) continue;
+        text += out; at.push(i);
+      }
+    }
+    return { text: text, at: at };
+  }
+  function words(query) { return fold(query).text.trim().split(' ').filter(Boolean); }
+  /** Where every search word sits in the text, or null when a word is missing. */
+  function ranges(original, list) {
+    if (!list.length) return [];
+    var f = fold(original), found = [];
+    for (var k = 0; k < list.length; k += 1) {
+      var start = f.text.indexOf(list[k]);
+      if (start < 0) return null;
+      found.push([f.at[start], f.at[start + list[k].length - 1] + 1]);
+    }
+    found.sort(function (a, b) { return a[0] - b[0]; });
+    var merged = [];
+    found.forEach(function (r) {
+      var last = merged[merged.length - 1];
+      if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]); else merged.push([r[0], r[1]]);
+    });
+    return merged;
+  }
+  function has(text, word) { return ranges(text, [word]) !== null; }
+  function marks(text, list) { return list.length ? (ranges(text, list) || []) : []; }
+
+  /** A row matches when every search word is in its name, one of its other names, or its topic's name. */
+  function toRow(entry, list, topicName, taken) {
+    var inName = list.filter(function (w) { return has(entry.name, w); });
+    var rest = list.filter(function (w) { return inName.indexOf(w) < 0; });
+    var others = entry.also || [];
+    var shown = others.filter(function (t) { return rest.some(function (w) { return has(t, w); }); })[0];
+    var hit = list.length > 0 && rest.every(function (w) {
+      return has(topicName, w) || others.some(function (t) { return has(t, w); });
+    });
+    return {
+      entry: entry, takenLabel: taken[entry.key], hit: hit, nameRanges: marks(entry.name, inName),
+      alias: shown && hit ? { text: shown, ranges: marks(shown, rest.filter(function (w) { return has(shown, w); })) } : null
+    };
+  }
+
+  /** Groups the list by topic and applies the search. Returns { topics, matches, searching }. */
+  P.build = function (topics, entries, taken, query) {
+    var list = words(query), searching = list.length > 0, matches = 0, out = [];
+    var keys = {};
+    entries.forEach(function (e) { keys[e.key] = true; });
+    function isTop(e) { return !e.parent || !keys[e.parent]; }
+    topics.forEach(function (topic) {
+      var rows = [];
+      entries.filter(function (e) { return e.topic === topic.key && isTop(e); }).forEach(function (service) {
+        var parent = toRow(service, list, topic.name, taken);
+        var subs = entries.filter(function (e) { return e.parent === service.key && !isTop(e); })
+          .map(function (e) { return toRow(e, list, topic.name, taken); });
+        if (searching && !parent.hit && !subs.some(function (s) { return s.hit; })) return;
+        function push(row) {
+          if (!searching || row.hit) matches += 1;
+          row.contextOnly = searching && !row.hit;
+          rows.push(row);
+        }
+        push(parent);
+        // Under a matching service every sub-service stays visible; otherwise only the ones that match.
+        subs.filter(function (s) { return !searching || parent.hit || s.hit; }).forEach(push);
+      });
+      if (rows.length) {
+        out.push({ key: topic.key, name: topic.name,
+          nameRanges: marks(topic.name, list.filter(function (w) { return has(topic.name, w); })), rows: rows });
+      }
+    });
+    return { topics: out, matches: matches, searching: searching };
+  };
+
+  /** The same list without the rows that cannot be added ("Hide what is already on the profile"). */
+  P.withoutTaken = function (result) {
+    function open(r) { return !r.takenLabel && !r.contextOnly; }
+    var topics = result.topics.map(function (t) {
+      var heads = {};
+      t.rows.filter(open).forEach(function (r) { heads[r.entry.parent] = true; });
+      return { key: t.key, name: t.name, nameRanges: t.nameRanges,
+        rows: t.rows.filter(function (r) { return open(r) || heads[r.entry.key]; }) };
+    }).filter(function (t) { return t.rows.some(open); });
+    var matches = topics.reduce(function (sum, t) { return sum + t.rows.filter(open).length; }, 0);
+    return { topics: topics, matches: matches, searching: result.searching };
+  };
+
+  /** Everything the panel needs to draw for the picker state `p`. */
+  P.view = function (p, src) {
+    var all = P.build(src.topics, src.entries, src.taken, p.query);
+    var result = p.hide ? P.withoutTaken(all) : all;
+    var nav = [];
+    result.topics.forEach(function (t) { t.rows.forEach(function (r) { if (!r.takenLabel) nav.push(r.entry.key); }); });
+    var total = result.topics.reduce(function (sum, t) {
+      return sum + t.rows.filter(function (r) { return !p.hide || !r.takenLabel; }).length;
+    }, 0);
+    var picked = p.picked.filter(function (k) { return !src.taken[k]; });
+    return {
+      result: result, nav: nav, total: total, picked: picked,
+      active: p.active && nav.indexOf(p.active) >= 0 ? p.active : null,
+      hiddenMatches: p.hide && all.searching && result.topics.length === 0 ? all.matches : 0
+    };
+  };
+
+  /** The first row a new search would highlight (never a parent shown only for context). */
+  P.firstHit = function (p, src) {
+    var v = P.view(p, src), first = null;
+    if (!v.result.searching) return null;
+    v.result.topics.forEach(function (t) {
+      t.rows.forEach(function (r) { if (!first && !r.takenLabel && !r.contextOnly) first = r.entry.key; });
+    });
+    return first;
+  };
+
+  function highlight(text, rs) {
+    if (!rs || !rs.length) return esc(text);
+    var out = '', at = 0;
+    rs.forEach(function (r) {
+      out += esc(text.slice(at, r[0])) + '<mark class="sp-mark">' + esc(text.slice(r[0], r[1])) + '</mark>';
+      at = r[1];
+    });
+    return out + esc(text.slice(at));
+  }
+
+  function rowHtml(row, v) {
+    var e = row.entry, taken = !!row.takenLabel, checked = v.picked.indexOf(e.key) >= 0, sub = !!e.parent;
+    return '<div class="sp-row' + (sub ? ' is-sub' : '') + (taken ? ' is-taken' : '') + (v.active === e.key ? ' is-active' : '') + '"' +
+      ' role="option" tabindex="-1" aria-selected="' + (!taken && checked) + '"' + (taken ? ' aria-disabled="true"' : ' data-act="spRow"') +
+      ' data-key="' + e.key + '" data-t="sp-row-' + e.key + '">' +
+      '<span class="sp-box' + (taken ? ' is-taken' : checked ? ' is-on' : '') + '" aria-hidden="true">' + (taken || checked ? '✓' : '') + '</span>' +
+      '<span class="sp-name"><span>' + highlight(e.name, row.nameRanges) + '</span>' +
+        (row.alias ? '<span class="sp-alias">also called ' + highlight(row.alias.text, row.alias.ranges) + '</span>' : '') + '</span>' +
+      (taken ? '<span class="sp-taken">' + esc(row.takenLabel) + '</span>' : '') +
+    '</div>';
+  }
+
+  var WORDS = {
+    dialogLabel: 'Add a service',
+    addLabel: function (n) { return n === 0 ? 'Add services' : n === 1 ? 'Add 1 service' : 'Add ' + n + ' services'; },
+    hideTaken: 'Hide what is already on the profile',
+    hiddenMatches: function (n) { return n === 1 ? '1 match is already on the profile.' : n + ' matches are already on the profile.'; },
+    allTaken: 'Everything on the list is already on the profile.',
+    nothingMatches: 'Nothing on our list matches'
+  };
+
+  /**
+   * The open panel's HTML. p: the picker state. src: { topics, entries, taken, words? }.
+   * Wrap it yourself in an element with class "sp-float" next to the button (see screen-practice.js).
+   */
+  P.panel = function (p, src) {
+    var v = P.view(p, src), w = src.words || WORDS, res = v.result, n = v.picked.length;
+    var shown = res.topics.length > 0;
+    var nothing = res.searching && !shown && v.hiddenMatches === 0;
+    var count = res.searching ? (res.matches === 1 ? '1 service matches' : res.matches + ' services match')
+      : v.total + ' services in ' + res.topics.length + ' topics';
+    var body;
+    if (v.hiddenMatches > 0) {
+      body = '<div class="sp-note"><p>' + esc(w.hiddenMatches(v.hiddenMatches)) + '</p>' +
+        '<button type="button" class="sp-link" data-act="spHide">' + (v.hiddenMatches === 1 ? 'Show it' : 'Show them') + '</button></div>';
+    } else if (nothing) {
+      body = '<div class="sp-note"><p>' + esc(w.nothingMatches) + ' “' + esc(p.query.trim()) + '”.</p>' +
+        '<p class="sp-note-sub">Check the spelling, or try another name for it.</p>' +
+        '<button type="button" class="sp-btn-line">Can&#39;t find it? Ask for it to be added</button></div>';
+    } else if (!shown) {
+      body = '<div class="sp-note"><p>' + esc(w.allTaken) + '</p></div>';
+    } else {
+      body = '<div class="sp-cols" role="listbox" aria-label="Services by topic" aria-multiselectable="true">' +
+        res.topics.map(function (t) {
+          var allAdded = t.rows.every(function (r) { return r.takenLabel; });
+          return '<div class="sp-topic" role="group"><div class="sp-topic-head"><span>' + highlight(t.name, t.nameRanges) + '</span>' +
+            (allAdded ? '<span class="sp-all">all added</span>' : '') + '</div>' +
+            t.rows.map(function (r) { return rowHtml(r, v); }).join('') + '</div>';
+        }).join('') + '</div>';
+    }
+    return '<div class="sp-panel oq-popover" role="dialog" aria-label="' + esc(w.dialogLabel) + '" data-keys="spKeys" data-t="sp-panel">' +
+      '<div class="sp-top">' +
+        '<input type="text" class="sp-search" data-t="sp-search" data-keep="sp-search" data-input="spQuery" aria-label="Search services" autocomplete="off" spellcheck="false"' +
+          ' placeholder="Search by service, topic or another name for it" value="' + esc(p.query) + '">' +
+        '<span class="sp-count" role="status" data-t="sp-count">' + esc(count) + '</span>' +
+        '<label class="sp-hide" data-t="sp-hide"><input type="checkbox" class="oq-check" data-act="spHide"' + (p.hide ? ' checked' : '') + '>' + esc(w.hideTaken) + '</label>' +
+      '</div>' +
+      '<div class="sp-list" data-scroll="sp-list">' + body + '</div>' +
+      '<div class="sp-foot">' +
+        (nothing ? '' : '<button type="button" class="sp-link" data-t="sp-ask">Can&#39;t find it? Ask for it to be added</button>') +
+        '<span class="sp-foot-right">' +
+          '<span class="sp-keys" data-t="sp-keys">Arrow keys move · Enter ticks · Ctrl or ⌘ + Enter adds · Esc closes</span>' +
+          (n > 0 ? '<button type="button" class="sp-link" data-act="spClear">Clear</button>' : '') +
+          '<button type="button" class="sp-btn-go" data-t="sp-add" data-act="spAdd"' + (n === 0 ? ' disabled' : '') + '>' + esc(w.addLabel(n)) + '</button>' +
+        '</span>' +
+      '</div>' +
+    '</div>';
+  };
+})();
+
+// ---------- actions and placement (kept apart from the drawing above) ----------
+(function () {
+  'use strict';
+  var SIM = window.SIM, P = SIM.picker;
+
+  /**
+   * The picker's actions, ready to spread into a walkthrough's `actions`.
+   * get(s) returns { p: the picker state, src: { topics, entries, taken }, add: function (s, keys) }.
+   * Names: spToggle (the "+ Add a service" button), spRow, spQuery, spHide, spClear, spAdd, spKeys.
+   */
+  P.actions = function (get) {
+    function toggle(c, key) {
+      if (c.src.taken[key]) return;
+      var at = c.p.picked.indexOf(key);
+      if (at >= 0) c.p.picked.splice(at, 1); else c.p.picked.push(key);
+    }
+    function add(s, c) {
+      var keys = P.view(c.p, c.src).picked;
+      if (!keys.length) return;
+      c.add(s, keys);
+      c.p.picked = []; c.p.open = false; c.p.query = ''; c.p.active = null;
+    }
+    return {
+      spToggle: function (s) { var c = get(s); c.p.open = !c.p.open; if (c.p.open) { c.p.query = ''; c.p.active = null; } },
+      spRow: function (s, el) { var c = get(s); toggle(c, el.dataset.key); c.p.active = el.dataset.key; },
+      spQuery: function (s, el) { var c = get(s); c.p.query = el.value; c.p.active = P.firstHit(c.p, c.src); },
+      spHide: function (s) { var c = get(s); c.p.hide = !c.p.hide; c.p.active = P.firstHit(c.p, c.src); },
+      spClear: function (s) { get(s).p.picked = []; },
+      spAdd: function (s) { var c = get(s); add(s, c); },
+      /** Keys inside the open panel. Returns true when it handled the key (the engine then redraws). */
+      spKeys: function (s, zone, ev) {
+        var c = get(s), v = P.view(c.p, c.src), at = v.active ? v.nav.indexOf(v.active) : -1;
+        var inSearch = ev.target.matches('.sp-search');
+        if (ev.key === 'Escape') { c.p.open = false; return true; }
+        if (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey)) { add(s, c); return true; }
+        if (!inSearch && ev.target.matches('input,button,label')) return false;   // a button or tick box keeps its own keys
+        if (ev.key === 'ArrowDown' && v.nav.length) { c.p.active = v.nav[Math.min(at + 1, v.nav.length - 1)]; return true; }
+        if (ev.key === 'ArrowUp' && v.nav.length) { c.p.active = v.nav[Math.max(at - 1, 0)]; return true; }
+        if (ev.key === 'Enter' && v.active) { toggle(c, v.active); return true; }
+        return false;
+      }
+    };
+  };
+
+  /** Pin the open panel in the window under its button (class "sp-anchor"), like the app does. */
+  P.place = function () {
+    var fl = document.querySelector('.sp-float'), anchor = document.querySelector('.sp-anchor');
+    if (!fl || !anchor) { P.wasOpen = false; return; }
+    var main = anchor.closest('.oq-main') || document.body;
+    var mr = main.getBoundingClientRect(), r = anchor.getBoundingClientRect();
+    if (!P.wasOpen && window.innerHeight - r.bottom < 340) {     // just opened with little room: lift the button
+      main.scrollTop += r.top - (mr.top + 110);
+      r = anchor.getBoundingClientRect();
+    }
+    P.wasOpen = true;
+    var width = Math.min(880, mr.width - 32);
+    var left = Math.max(mr.left + 16, Math.min(r.right - width, mr.right - 16 - width));
+    var top = Math.max(60, r.bottom + 6);
+    fl.style.width = width + 'px'; fl.style.left = left + 'px'; fl.style.top = top + 'px';
+    var panel = fl.querySelector('.sp-panel');
+    if (panel) panel.style.maxHeight = Math.max(200, window.innerHeight - top - 14) + 'px';
+    var active = fl.querySelector('.sp-row.is-active'), list = fl.querySelector('.sp-list');
+    if (active && list && P.lastActive !== active.dataset.key) {
+      P.lastActive = active.dataset.key;
+      var lr = list.getBoundingClientRect(), ar = active.getBoundingClientRect();
+      if (ar.top < lr.top) list.scrollTop -= lr.top - ar.top + 4;
+      else if (ar.bottom > lr.bottom) list.scrollTop += ar.bottom - lr.bottom + 4;
+    }
+  };
+  SIM.layoutHooks = SIM.layoutHooks || [];
+  SIM.layoutHooks.push(P.place);
+  document.addEventListener('scroll', function (ev) { if (!ev.target.closest || !ev.target.closest('.sp-float')) P.place(); }, true);
+  window.addEventListener('resize', P.place);
+})();
+
+
+/* ==== screen-overview.js ==== */
+// screen-overview.js: the strategy Overview page: breadcrumb, tab bar, stage row, then the
+// "Switch to stations" card over Run Strategy (before the switch) or the "SEO Strategy" card (after it).
+(function () {
+  'use strict';
+  var SIM = window.SIM, esc = SIM.esc, D = SIM.data, ui = SIM.ui;
+  SIM.screens = SIM.screens || {};
+
+  var ASK = 'Ask the SEO on this account to switch this strategy to SEO Strategy stations.';
+
+  function switchCard(o) {
+    var buttons = o.asking
+      ? '<span class="ov-switch-btns">' +
+          '<button type="button" class="ov-btn-quiet" data-t="switch-cancel"' + (o.switching ? ' disabled' : '') + '>Cancel</button>' +
+          '<button type="button" class="ov-btn-teal" data-t="switch-yes"' + (o.switching ? ' disabled' : '') + '>' +
+            (o.switching ? 'Switching…' : 'Yes, switch this strategy') + '</button></span>'
+      : '<button type="button" class="ov-btn-line" data-t="switch-btn">Switch to stations</button>';
+    return '<div class="ov-switch" data-t="switch-card"><div class="ov-switch-row">' +
+      '<span>Switch this strategy to the SEO Strategy stations. It replaces Run Strategy here and does not switch back.</span>' +
+      buttons + '</div></div>';
+  }
+
+  function seoCard(currentStep) {
+    return '<section class="ov-seo" data-t="seo-card"><h2>SEO Strategy</h2>' +
+      '<p>' + esc(D.practice.name) + ' · ' + esc(D.steps[currentStep].label) + '</p>' +
+      '<a href="#" class="oq-link-sky" data-t="open-workspace">Open strategy workspace</a></section>';
+  }
+
+  function runCard() {
+    return '<div class="ov-run" data-t="run-strategy"><h3>Run Strategy</h3>' +
+      '<p>Generate audience profile, research forums, analyze site, check market signals, and build content calendar.</p>' +
+      '<button type="button" class="ov-run-btn">Run Strategy</button></div>';
+  }
+
+  /**
+   * o: { on: false,          the strategy is on stations
+   *      asking, switching,  the two-step switch
+   *      marketingNote,      show what a Marketing Strategist sees instead of the button
+   *      currentStep }       the step named on the SEO Strategy card (default 'profile')
+   */
+  SIM.screens.overview = function (o) {
+    var tabs = ['Research', 'Site Content', 'Performance', 'Synthesis', 'Calendar'].map(function (t) {
+      return '<a href="#" class="ov-tab">' + t + '</a>';
+    }).join('');
+    var top =
+      '<div class="ov-top"><div class="ov-col">' +
+        '<div class="ov-crumbs"><span class="ov-brand">OpenedQueries</span><i>/</i><a href="#">Portfolio</a><i>/</i>' +
+          '<a href="#">' + esc(D.practice.name) + '</a><i>/</i><span class="ov-name">' + esc(D.practice.strategyName) + '</span></div>' +
+        '<div class="ov-site">' + esc(D.practice.website) + '</div>' +
+        '<nav class="ov-tabs"><a href="#" class="ov-tab is-active">Overview</a><span class="ov-tab-rule"></span>' + tabs +
+          '<span class="ov-tab-rule"></span><a href="#" class="ov-tab">Optimization</a><a href="#" class="ov-tab">Production</a>' +
+          '<a href="#" class="ov-gear" aria-label="Strategy settings">' + ui.icon('gear', 16) + '</a></nav>' +
+      '</div></div>';
+    var stages =
+      '<div class="ov-stages">' +
+        '<span class="ov-stage is-now">Research</span><span class="ov-stage-line"></span>' +
+        '<span class="ov-stage">Calendar</span><span class="ov-stage-line"></span>' +
+        '<span class="ov-stage">Approved</span><span class="ov-stage-line"></span>' +
+        '<span class="ov-stage">Production</span>' +
+        '<span class="ov-stages-right"><a href="#" class="ov-quiet-link">Edit Setup</a>' +
+          (o.on ? '<button type="button" class="ov-next" data-t="open-workspace-top">Open strategy workspace →</button>' : '') +
+        '</span>' +
+      '</div>';
+    var flow = o.on
+      ? seoCard(o.currentStep || 'profile')
+      : '<div class="ov-flow">' + switchCard(o) + runCard() + '</div>';
+    var note = o.marketingNote
+      ? ui.note('What a Marketing Strategist sees here', '<p class="ov-switch">' + esc(ASK) + '</p>', ' data-t="ms-note"') : '';
+    return ui.app({
+      sidebar: { mode: 'strategy', active: 'Content Strategies' },
+      tone: 'warm', scroll: 'overview',
+      main: top + '<div class="ov-col ov-body">' + stages + flow + note + '</div>'
+    });
+  };
+})();
+
+
+/* ==== screen-practice.js ==== */
+// screen-practice.js: the full Practice profile page (the practice's one profile): header, the four counts,
+// the section index, "What's missing" and "Services" with the "+ Add a service" picker.
+(function () {
+  'use strict';
+  var SIM = window.SIM, esc = SIM.esc, D = SIM.data, ui = SIM.ui, P = SIM.picker;
+  SIM.screens = SIM.screens || {};
+  var PP = SIM.screens.practice = {};
+
+  var NAV = ["What's missing", 'Services', 'Goals', 'Ideal patient', 'Brand and positioning', 'Brand words', 'Insurance and payments',
+    'Visits and technology', 'Practice facts', 'Doctors and offices', 'Voice', 'Questions', 'Competitors', 'Changes'];
+
+  /** What the picker needs from the profile: the agency list, and which entries the profile already holds. */
+  PP.pickerSource = function (services) {
+    var taken = {};
+    services.forEach(function (s) { taken[s.key] = s.status === 'not_offered' ? 'Marked not offered' : 'On the profile'; });
+    return { topics: D.topics, entries: D.agency, taken: taken };
+  };
+
+  /** Adds a service from the picker: offered, not a main service, tagged "Team added". */
+  PP.addService = function (services, key) {
+    var e = D.agencyByKey[key];
+    if (!e || services.some(function (s) { return s.key === key; })) return;
+    services.push({ key: e.key, name: e.name, topic: e.topic, parent: e.parent, status: 'offered', main: false,
+      teamAdded: true, priorityBy: [], mentions: [] });
+  };
+
+  function card(heading, text) { return '<span class="oq-cardhead">' + esc(heading) + '</span>' + esc(text); }
+
+  function sourceTag(s) {
+    if (s.teamAdded) {
+      return '<span class="pp-tag is-team has-tip" tabindex="0" data-t="tag-' + s.key + '"' +
+        ui.tipHtml(card('Team added', 'No source mentions it; the team added it.')) + '>Team added</span>';
+    }
+    var m = s.mentions || [];
+    if (!m.length) return '';
+    var html = m.map(function (x) {
+      return '<span class="oq-cardblock"><span class="oq-cardhead">' + esc(D.sources[x.source].long) + (x.date ? ' · ' + esc(x.date) : '') + '</span>' +
+        '<span class="oq-cardquote">“' + esc(x.words) + '”</span></span>';
+    }).join('') + '<span class="oq-cardfaint">The portal does not say; filled from the other sources.</span>';
+    var label = D.sources[m[0].source].short + (m.length > 1 ? ' +' + (m.length - 1) : '');
+    return '<span class="pp-tag has-tip" tabindex="0" data-t="tag-' + s.key + '"' + ui.tipHtml(html) + '>' + esc(label) + '</span>';
+  }
+
+  function serviceRow(s) {
+    var by = (s.priorityBy || []).map(function (k) { return D.sources[k].long; });
+    var hover = s.main
+      ? ui.tipHtml(card('Main service', by.length ? 'Named a priority by ' + by.join(', ') : 'Starred by the team'))
+      : ui.tipHtml(esc('Mark as a main service'));
+    return '<div class="pp-svc' + (s.parent ? ' is-sub' : '') + '" data-t="svc-' + s.key + '">' +
+      '<button type="button" class="pp-star' + (s.main ? ' is-main' : '') + '" data-t="star-' + s.key + '" aria-pressed="' + (s.main ? 'true' : 'false') + '"' +
+        ' aria-label="' + esc((s.main ? 'Remove ' + s.name + ' as a main service' : 'Star ' + s.name + ' as a main service')) + '"' + hover + '>' + ui.star(15) + '</button>' +
+      '<span class="pp-svc-name">' + esc(s.name) + '</span>' + sourceTag(s) +
+      '<button type="button" class="pp-more" aria-label="More for ' + esc(s.name) + '">⋯</button>' +
+    '</div>';
+  }
+
+  function servicesGrid(services) {
+    var cats = D.topics.map(function (t) {
+      return { name: t.name, on: services.filter(function (s) { return s.topic === t.key && s.status !== 'not_offered'; }) };
+    }).filter(function (c) { return c.on.length; });
+    return '<div class="pp-svc-grid">' + cats.map(function (c, i) {
+      return '<div class="pp-cat' + (i > 1 ? ' has-rule' : '') + '"><div class="pp-cat-head"><span>' + esc(c.name) + '</span><span>' + c.on.length + '</span></div>' +
+        c.on.map(serviceRow).join('') + '</div>';
+    }).join('') + '</div>';
+  }
+
+  function section(id, title, right, body) {
+    return '<section class="pp-section" data-t="pp-' + id + '"><div class="pp-section-head"><h2>' + esc(title) + '</h2>' +
+      '<span class="pp-section-right">' + right + '</span></div><div class="pp-section-body">' + body + '</div></section>';
+  }
+
+  /**
+   * The page. o: { services: the profile's services, picker: the picker state (see picker.js) }.
+   */
+  PP.page = function (o) {
+    var pr = D.practice, services = o.services, p = o.picker;
+    var offered = services.filter(function (s) { return s.status === 'offered'; }).length;
+    var mains = services.filter(function (s) { return s.main; }).length;
+    var counts = { "What's missing": D.gaps.length, 'Services': offered };
+    var head =
+      '<div class="sim-shortcut"><button type="button" data-t="back-to-workspace">' + ui.icon('arrowLeft', 14) + 'Back to the strategy workspace</button>' +
+        '<span>Simulator shortcut. In the app, use the browser&#39;s Back button.</span></div>' +
+      '<div class="pp-crumbs"><a href="#">Portfolio</a> / <a href="#">' + esc(pr.name) + '</a> / Practice profile</div>' +
+      '<div class="pp-head"><div><h1>' + esc(pr.name) + '</h1>' +
+        '<div class="pp-sub"><a href="#">' + esc(pr.website) + '</a> · Business Profile linked</div></div>' +
+        '<div class="pp-head-right">' +
+          '<span class="pp-posts" tabindex="0"' + ui.tipHtml(card('From the CRM package', 'Synced from the CRM; change it there.')) + '>' + pr.postsPerYear + ' posts a year</span>' +
+          '<span class="pp-state" tabindex="0"' + ui.tipHtml(card('Not confirmed', "Tools read the profile as the sources fill it in. An SEO confirms it here or at a strategy's Practice profile step.")) + '><i></i>Not confirmed</span>' +
+          '<button type="button" class="pp-link">Confirm profile</button>' +
+        '</div></div>';
+    var stats = '<div class="pp-stats">' + [
+      [offered, offered === 1 ? 'service offered' : 'services offered'], [mains, mains === 1 ? 'main service' : 'main services'],
+      [0, 'need an answer'], [D.gaps.length, D.gaps.length === 1 ? 'thing missing' : 'things missing']
+    ].map(function (x) { return '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('') + '</div>';
+    var nav = '<nav class="pp-nav">' + NAV.map(function (label) {
+      return '<a href="#"><span>' + esc(label) + '</span>' + (counts[label] != null ? '<span>' + counts[label] + '</span>' : '') + '</a>';
+    }).join('') +
+      '<div class="pp-legend"><span><span class="pp-tag is-teal">Portal</span> the client said it</span>' +
+        '<span><span class="pp-tag">CRM +2</span> other sources</span>' +
+        '<span><span class="pp-tag is-team">Team changed</span> edited here</span></div></nav>';
+    var missing = section('gaps', "What's missing", D.gaps.length + ' gaps · fix what can be fixed from here',
+      D.gaps.map(function (g) { return '<div class="pp-gap"><b>' + esc(g.text) + '</b><span>' + esc(g.fix) + '</span></div>'; }).join(''));
+    var right = '<span data-t="svc-note"><span class="pp-star-note">★</span> main service · hover a tag for its sources</span> ' +
+      '<button type="button" class="pp-btn-line sp-anchor" style="margin-left:10px" data-t="add-service" data-act="spToggle" aria-haspopup="dialog" aria-expanded="' + (p.open ? 'true' : 'false') + '">+ Add a service</button>';
+    var rest = ui.note('Left out of this rendition',
+      '<p>The real page continues with Goals, Ideal patient, Brand and positioning, Practice facts, Doctors and offices, Voice, Questions, Competitors and Changes.</p>');
+    var float = p.open ? '<div class="sp-float">' + P.panel(p, PP.pickerSource(services)) + '</div>' : '';
+    return ui.app({
+      sidebar: { mode: 'client', scopeActive: 'Practice' },
+      tone: 'grey', scroll: 'practice',
+      main: '<div class="pp">' + head + stats + '<div class="pp-grid">' + nav + '<div>' + missing +
+        section('services', 'Services', right, servicesGrid(services)) + rest + '</div></div></div>' + float
+    });
+  };
+})();
+
+
+/* ==== screen-profile.js ==== */
+// screen-profile.js: the body of step 1, Practice profile: the Office and Priority services cards,
+// the priority tick list, "Profile details to check", the link to the full profile and Confirm.
+(function () {
+  'use strict';
+  var SIM = window.SIM, esc = SIM.esc, D = SIM.data, ui = SIM.ui;
+  SIM.screens = SIM.screens || {};
+  var PR = SIM.screens.profile = {};
+
+  /** A fresh profile state. services: the practice's one profile; selection: the unsaved priority ticks. */
+  PR.newState = function () {
+    return { services: D.cloneServices(), selection: null, editing: false, confirming: false, confirmed: false };
+  };
+
+  /** The ticked priority keys: the unsaved ticks if there are any, else the profile's main services. */
+  PR.keys = function (p) {
+    return p.selection || p.services.filter(function (s) { return s.main; }).map(function (s) { return s.key; });
+  };
+  /** True while the ticks differ from what the profile holds (the rail then warns about unsaved changes). */
+  PR.unsaved = function (p) {
+    if (!p.selection || p.confirmed) return false;
+    var keys = PR.keys(p);
+    return p.services.some(function (s) { return s.main !== (keys.indexOf(s.key) >= 0); });
+  };
+  PR.tick = function (p, key) {
+    var keys = PR.keys(p).slice(), at = keys.indexOf(key);
+    if (at >= 0) keys.splice(at, 1); else keys.push(key);
+    p.selection = keys;
+  };
+
+  function sources(s) {
+    return (s.priorityBy || []).map(function (k) { return D.sources[k].long; });
+  }
+
+  function tickList(p, keys) {
+    var offered = p.services.filter(function (s) { return s.status === 'offered'; });
+    var groups = [
+      ['Client priorities', 'client-priorities', offered.filter(function (s) { return sources(s).length; })],
+      ['Other offered services', 'other-offered', offered.filter(function (s) { return !sources(s).length; })]
+    ];
+    return '<div class="oq-ticks" data-t="tick-list"><p>Choose the services to confirm for Gather.</p>' +
+      groups.map(function (g) {
+        if (!g[2].length) return '';
+        return '<fieldset data-t="' + g[1] + '"><legend>' + g[0] + '</legend>' +
+          g[2].map(function (s) {
+            var by = sources(s);
+            return '<label class="oq-tick" data-t="tick-' + s.key + '">' +
+              '<input type="checkbox" class="oq-check"' + (keys.indexOf(s.key) >= 0 ? ' checked' : '') + (p.confirming ? ' disabled' : '') + '>' +
+              '<span>' + esc(s.name) + (by.length ? '<small>' + esc(by.join(' · ')) + '</small>' : '') + '</span></label>';
+          }).join('') + '</fieldset>';
+      }).join('') +
+      (p.selection ? '<button type="button" class="oq-plain-link" data-t="discard-edits">Discard priority edits</button>' : '') +
+    '</div>';
+  }
+
+  /**
+   * The step's content. o: { editable: true } (false once the step is finished: no tick list, no Confirm).
+   */
+  PR.body = function (p, o) {
+    var editable = !o || o.editable !== false;
+    var keys = PR.keys(p), pr = D.practice;
+    var chosen = p.services.filter(function (s) { return keys.indexOf(s.key) >= 0; });
+    var onFile = p.services.filter(function (s) { return s.status === 'offered' && sources(s).length; }).length;
+    var warning = chosen.length > 8 ? chosen.length + ' main services: main services work best as a short list (about 8 or fewer).' : '';
+    var office =
+      '<article class="oq-card" data-t="office-card"><h3>Office</h3>' +
+        '<p><b>' + esc(pr.name) + '</b><br>' + esc([pr.address, pr.city, pr.state].join(', ')) + '</p></article>';
+    var priority =
+      '<article class="oq-card" data-t="priority-card"><h3>Priority services</h3>' +
+        '<strong data-t="priority-count">' + chosen.length + '</strong>' +
+        (onFile ? '<p>' + onFile + ' client priorities on file</p>' : '') +
+        (warning ? '<p>' + esc(warning) + '</p>' : '') +
+        '<ul class="oq-card-list">' + chosen.map(function (s) { return '<li>' + esc(s.name) + '</li>'; }).join('') + '</ul>' +
+        (editable
+          ? '<button type="button" class="oq-edit-toggle" data-t="edit-priorities" aria-expanded="' + (p.editing ? 'true' : 'false') + '">' +
+              (p.editing ? 'Close service picker' : 'Edit priority services') + '</button>' + (p.editing ? tickList(p, keys) : '')
+          : '') +
+      '</article>';
+    var gaps = '<section aria-label="Profile details to check" data-t="gaps"><h3 class="oq-h3">Profile details to check</h3><ul class="oq-tiles">' +
+      D.gaps.map(function (g) { return '<li><strong>' + esc(g.text) + '</strong><p>' + esc(g.fix) + '</p></li>'; }).join('') + '</ul></section>';
+    return '<div class="oq-stack">' +
+      '<div class="oq-cards">' + office + priority + '</div>' +
+      (!chosen.length ? '<p>Choose at least one offered service to continue.</p>' : '') +
+      (p.confirmed ? '<p data-t="confirmed-line">Confirmed by ' + esc(pr.seo) + ' on ' + esc(pr.confirmDate) + '.</p>' : '') +
+      gaps +
+      '<a href="#" class="oq-link" data-t="full-profile-link">Review or edit the full practice profile</a>' +
+      (editable
+        ? '<div><button type="button" class="oq-btn-dark" data-t="confirm"' + (p.confirming || !chosen.length ? ' disabled' : '') + '>' +
+            (p.confirming ? 'Confirming…' : 'Confirm and continue to Gather') + '</button></div>'
+        : '') +
+    '</div>';
+  };
+})();
+
+
+/* ==== w01.js ==== */
+// w01.js: Walkthrough 1, "Switch to stations, read the step list" (SCRIPT.md section 3, W1; scene 23).
+(function () {
+  'use strict';
+  var SIM = window.SIM, ui = SIM.ui, PR = SIM.screens.profile;
+  var t = function (name) { return '[data-t="' + name + '"]'; };
+
+  SIM.register({
+    id: 1,
+    title: 'Switch to stations, read the step list',
+
+    state: function () {
+      return { page: 'overview', asking: false, switching: false, on: false, marketingNote: false, profile: PR.newState() };
+    },
+
+    render: function (s) {
+      if (s.page === 'overview') return SIM.screens.overview(s);
+      return ui.workspace({ done: [], current: 'profile' }, PR.body(s.profile));
+    },
+
+    actions: {},
+
+    steps: [
+      {
+        kind: 'read', target: t('switch-card'), place: 'bottom',
+        say: 'Read the card above Run Strategy: "Switch this strategy to the SEO Strategy stations. It replaces Run Strategy here and does not switch back."',
+        text: "This is where every strategy starts now. Read the last four words. This is a one-way door, so check you are on the right client's strategy."
+      },
+      {
+        kind: 'click', target: t('switch-btn'), place: 'bottom',
+        say: 'Click "Switch to stations"',
+        text: 'OQ asks once more, because it cannot be undone.',
+        done: function (s) { s.asking = true; }
+      },
+      {
+        kind: 'click', target: t('switch-yes'), place: 'bottom',
+        say: 'Click "Yes, switch this strategy"',
+        text: 'Your name is recorded as the person who switched it.',
+        phases: [{ ms: 1100, set: function (s) { s.switching = true; } }],
+        done: function (s) { s.switching = false; s.asking = false; s.on = true; }
+      },
+      {
+        kind: 'read', target: t('ms-note'), place: 'bottom',
+        say: 'Read: what a Marketing Strategist sees here',
+        text: 'If you are not an SEO you see no button, only: "Ask the SEO on this account to switch this strategy to SEO Strategy stations."',
+        enter: function (s) { s.marketingNote = true; },
+        done: function (s) { s.marketingNote = false; }
+      },
+      {
+        kind: 'click', target: t('open-workspace'), also: [t('open-workspace-top')], place: 'right',
+        say: 'Click "Open strategy workspace"',
+        text: "Everything from here to the client's link happens on this one page.",
+        done: function (s) { s.page = 'workspace'; }
+      },
+      {
+        kind: 'read', target: t('rail-progress'), place: 'right',
+        cycle: [t('rail-count'), t('rail-status')],
+        say: 'Read "Strategy progress" and "0 of 11 steps complete"',
+        text: 'Your place in the strategy. The line under the bar, "Completed steps are saved. Return here to continue.", changes when something is in flight. If it says "This step has unsaved changes. Leaving discards them." or "A save is in progress. Wait here for confirmation.", stay.'
+      },
+      {
+        kind: 'hover', target: t('rail-wanted'), place: 'top',
+        say: 'Hover "Wanted" (greyed)',
+        text: 'A locked step. The tooltip tells you why: "Opens after the earlier steps are complete." One way forward, in order.'
+      },
+      {
+        kind: 'read', target: t('rail-groups'), place: 'right',
+        cycle: [t('rail-group-0'), t('rail-group-1'), t('rail-group-2'), t('rail-group-3')],
+        say: 'Read the four group headings',
+        text: 'Prepare, Assess the evidence, Build the strategy, Prepare for client review. Two steps where you set things up, five where you judge evidence, two where you build the year, two where you get ready for the client.'
+      },
+      {
+        kind: 'read', target: t('rail-performance'), place: 'right',
+        say: 'Read "Practice performance" under Chosen',
+        text: "A link, not a step. It opens the practice's own search and website figures at any time and changes nothing."
+      },
+      {
+        kind: 'read', target: t('rail-back'), place: 'right',
+        say: 'Read "Back to strategy overview"',
+        text: 'Your way out. Finished steps are saved.'
+      }
+    ],
+
+    complete: {
+      lead: 'Next: step 1, the Practice profile.',
+      learned: [
+        'Switching a strategy to stations is a one-way door, and your name is recorded on it.',
+        'A Marketing Strategist sees no switch button, only the line asking the SEO to switch.',
+        'The whole strategy lives on one workspace page: the progress rail on the left, the open step on the right.',
+        'Steps open in order. A greyed step says why when you hover it.',
+        'The line under the progress bar tells you when it is safe to leave and when to stay.',
+        'Practice performance is a link you can open at any time; it is not a step and changes nothing.'
+      ]
+    }
+  });
+})();
+
+
+/* ==== w02.js ==== */
+// w02.js: Walkthrough 2, "Practice profile" (SCRIPT.md section 3, W2; scene 27).
+(function () {
+  'use strict';
+  var SIM = window.SIM, ui = SIM.ui, D = SIM.data, P = SIM.picker;
+  var PR = SIM.screens.profile, PP = SIM.screens.practice;
+  var t = function (name) { return '[data-t="' + name + '"]'; };
+
+  var SEARCH = 'sleep dentistry';
+  var PICKER_CLOSED = 'The picker is closed. Click "+ Add a service" to open it again.';
+
+  function source(s) { return PP.pickerSource(s.profile.services); }
+
+  /** The rendition types the search for the trainee, one letter at a time. */
+  function typeSearch() {
+    var out = [];
+    for (var i = 1; i <= SEARCH.length; i += 1) {
+      (function (n) {
+        out.push({ ms: 55, set: function (s) { s.picker.query = SEARCH.slice(0, n); s.picker.active = P.firstHit(s.picker, source(s)); } });
+      })(i);
+    }
+    out.push({ ms: 650, set: function () {} });
+    return out;
+  }
+
+  /** Steps 8 to 11 all need the picker open on the "sleep dentistry" search, whatever the trainee tried. */
+  function pickerReady(s, picked) {
+    s.picker.open = true; s.picker.query = SEARCH; s.picker.hide = false;
+    s.picker.picked = picked; s.picker.active = 'sedation';
+  }
+
+  /** Confirm: the ticks become the profile's main services and this strategy freezes its copy. */
+  function confirm(s) {
+    var keys = PR.keys(s.profile);
+    s.profile.services.forEach(function (x) { x.main = keys.indexOf(x.key) >= 0; });
+    s.profile.selection = null; s.profile.editing = false;
+    s.profile.confirming = false; s.profile.confirmed = true;
+  }
+
+  var actions = P.actions(function (s) {
+    return { p: s.picker, src: source(s), add: function (state, keys) { keys.forEach(function (k) { PP.addService(state.profile.services, k); }); } };
+  });
+
+  SIM.register({
+    id: 2,
+    title: 'Practice profile',
+    doneDelay: 1300,
+
+    state: function () {
+      return { page: 'workspace', station: 'profile', profile: PR.newState(), picker: P.newState() };
+    },
+
+    render: function (s) {
+      var p = s.profile;
+      if (s.page === 'practice') return PP.page({ services: p.services, picker: s.picker });
+      if (s.station === 'gather') {
+        return ui.workspace({ done: ['profile'], current: 'gather' },
+          ui.note('Next walkthrough', '<p>Gather opens here. Its research list is walkthrough 3.</p>', ' data-t="gather-stub"'));
+      }
+      if (p.confirmed) return ui.workspace({ done: ['profile'], current: 'gather', shown: 'profile' }, PR.body(p, { editable: false }));
+      return ui.workspace({ done: [], current: 'profile', message: PR.unsaved(p) ? 'unsaved' : null }, PR.body(p));
+    },
+
+    actions: actions,
+
+    steps: [
+      {
+        kind: 'read', target: t('office-card'), place: 'bottom',
+        say: 'Read the "Office" card',
+        text: 'The office this strategy measures. If it is wrong or missing ("No office has been recorded."), fix the practice\'s profile before anything else: Grid Scan and AI Visibility are run around this address.'
+      },
+      {
+        kind: 'read', target: t('priority-card'), place: 'left',
+        say: 'Read the "Priority services" card: "4" and "4 client priorities on file"',
+        text: 'These four came from the client and are ticked for you. Every later step asks its question about each of these, one by one.'
+      },
+      {
+        kind: 'read', target: t('gaps'), place: 'top',
+        say: 'Read "Profile details to check"',
+        text: 'Gaps in what we know, each with its fix in grey. They do not block you. Note them: "No insurance answers from the client" is a question for the Marketing Strategist to take to the practice.'
+      },
+      {
+        kind: 'click', target: t('edit-priorities'), place: 'left',
+        say: 'Click "Edit priority services"',
+        text: 'Dr. Lindqvist wants more sedation cases. Let us add it.',
+        done: function (s) { s.profile.editing = true; }
+      },
+      {
+        kind: 'read', target: t('other-offered'), place: 'left',
+        say: 'Read the "Other offered services" group',
+        text: 'Sedation is not here. You can only tick services the profile already marks as offered, so first it has to be on the profile.'
+      },
+      {
+        kind: 'click', target: t('full-profile-link'), place: 'top',
+        say: 'Click "Review or edit the full practice profile"',
+        text: "This opens the practice's one profile page. Any team member can edit it, and edits apply to every tool.",
+        done: function (s) { s.page = 'practice'; }
+      },
+      {
+        kind: 'click', target: t('add-service'), place: 'left',
+        say: 'Click "+ Add a service"',
+        text: "The picker lists the agency's whole service list.",
+        done: function (s) { s.picker = P.newState(); s.picker.open = true; }
+      },
+      {
+        kind: 'click', target: t('sp-search'), place: 'top',
+        say: 'Type "sleep dentistry" (click the search box and the rendition types it)',
+        text: 'You do not need our name for a service. Search the way the practice or the patient says it. The second line under the row shows which other name matched.',
+        phases: typeSearch,
+        done: function (s) { pickerReady(s, []); }
+      },
+      {
+        kind: 'click', target: t('sp-row-sedation'), place: 'left',
+        say: 'Click the Sedation dentistry row to tick it',
+        text: 'Tick as many as you need. Rows you cannot add carry a label: "On the profile", "Needs an answer" or "Marked not offered".',
+        done: function (s) { pickerReady(s, ['sedation']); }
+      },
+      {
+        kind: 'read', target: t('sp-ask'), place: 'left',
+        say: 'Read the link "Can\'t find it? Ask for it to be added"',
+        text: 'If a search finds nothing, you can ask for the service to be added to the list: name, topic, and why. "An approver decides. Nothing changes on the list until then." You can keep working meanwhile.',
+        tryIt: 'Try the picker while you are here: clear the search and type "bleaching", tick a row, press Esc. Got it puts everything back.',
+        free: ['spQuery', 'spHide', 'spRow', 'spClear', 'spKeys', 'spToggle'],
+        lost: PICKER_CLOSED,
+        done: function (s) { pickerReady(s, ['sedation']); }
+      },
+      {
+        kind: 'click', target: t('sp-add'), place: 'top',
+        say: 'Click "Add 1 service"',
+        text: 'Adding saves it as offered. It is not a priority yet: adding does not star it.',
+        done: function (s) { PP.addService(s.profile.services, 'sedation'); s.picker = P.newState(); }
+      },
+      {
+        kind: 'hover', target: t('star-sedation'), place: 'left',
+        say: 'Hover the star beside Sedation dentistry',
+        text: 'On this page priorities are called main services and carry a star: "Mark as a main service". Same list as the workspace\'s priority services. Leave it; you will tick it in the workspace.'
+      },
+      {
+        kind: 'click', target: t('back-to-workspace'), place: 'bottom',
+        say: 'Click the rendition\'s "Back to the strategy workspace"',
+        text: 'Back to step 1.',
+        done: function (s) { s.page = 'workspace'; }
+      },
+      {
+        kind: 'click', target: t('tick-sedation'), place: 'left',
+        say: 'Click the Sedation dentistry tick box',
+        text: 'Five priorities. Past eight the card warns you: "main services work best as a short list (about 8 or fewer)".',
+        done: function (s) { PR.tick(s.profile, 'sedation'); }
+      },
+      {
+        kind: 'read', target: t('discard-edits'), place: 'left',
+        say: 'Read "Discard priority edits"',
+        text: 'Puts the ticks back as they were. Useful if you ticked the wrong thing.'
+      },
+      {
+        kind: 'click', target: t('confirm'), place: 'top',
+        say: 'Click "Confirm and continue to Gather"',
+        text: 'This freezes a copy of the whole profile for this strategy. Later edits to the practice page will not reach it. You can confirm again until Gather starts, not after.',
+        phases: [
+          { ms: 1100, set: function (s) { s.profile.confirming = true; } },
+          { ms: 2200, set: confirm }
+        ],
+        done: function (s) { confirm(s); s.station = 'gather'; }
+      }
+    ],
+
+    complete: {
+      lead: 'If Confirm is grey: "Choose at least one offered service to continue." If the step says "This strategy is not linked to a client with a practice profile, so there is nothing to confirm yet.", the strategy\'s project is not linked to a client (scene 69).',
+      learned: [
+        'The Office card is the address Grid Scan and AI Visibility are run around, so check it first.',
+        'Client priorities arrive ticked. You can only tick a service the profile already marks as offered.',
+        'The full practice profile is one page for every tool. Its picker finds a service by any name for it.',
+        'Adding a service saves it as offered, not as a priority. You tick it as a priority in the workspace.',
+        'Confirm freezes a copy of the profile for this strategy; later edits to the practice page do not reach it.'
+      ]
+    }
+  });
+})();
+
+
+/* ==== boot.js ==== */
+// boot.js: starts the simulator once every file above has registered itself.
+(function () { 'use strict'; window.SIM.start(); })();
+
+</script>
+</body>
+</html>
