@@ -1177,6 +1177,10 @@ button.sim-browser-btn:hover { background: #EDE4F7; }
 /* the priority tick list inside the Priority services card */
 .oq-edit-toggle { margin-top: 12px; font-size: 14px; font-weight: 600; color: var(--oq-teal-dark); text-decoration: underline; }
 .oq-edit-toggle:hover { color: #134e4a; }
+/* Finished step 1 before Gather starts (#2220): the line, then "Change priority services" */
+.oq-reopen { margin-top: 12px; }
+.oq-reopen p { color: #475569; }
+.oq-reopen .oq-edit-toggle { margin-top: 8px; }
 .oq-ticks { margin-top: 12px; border-top: 1px solid #e5e7eb; padding-top: 12px; }
 .oq-ticks > p { margin-bottom: 8px; font-size: 14px; color: var(--oq-ink); }
 .oq-ticks fieldset { margin-bottom: 12px; }
@@ -6891,9 +6895,10 @@ textarea.sd-input { resize: vertical; line-height: 1.625; }
 
   /**
    * The step's content. o: { editable: true } (false once the step is finished: no tick list, no Confirm).
+   * o.reopenable: finished, Gather not started, and an editor (#2220): the line and "Change priority services" (inert here).
    */
   PR.body = function (p, o) {
-    var editable = !o || o.editable !== false;
+    var editable = !o || o.editable !== false, reopenable = !editable && !!(o && o.reopenable);
     var keys = PR.keys(p), pr = D.practice;
     var chosen = p.services.filter(function (s) { return keys.indexOf(s.key) >= 0; });
     var onFile = p.services.filter(function (s) { return s.status === 'offered' && sources(s).length; }).length;
@@ -6909,6 +6914,10 @@ textarea.sd-input { resize: vertical; line-height: 1.625; }
         (onFile ? '<p>' + onFile + ' client priorities on file</p>' : '') +
         (warning ? '<p>' + esc(warning) + '</p>' : '') +
         '<ul class="oq-card-list">' + chosen.map(function (s) { return '<li>' + esc(s.name) + '</li>'; }).join('') + '</ul>' +
+        (reopenable
+          ? '<div class="oq-reopen" data-t="reopen"><p>Gather has not started, so the priority services can still change.</p>' +
+              '<button type="button" class="oq-edit-toggle" data-t="change-priorities">Change priority services</button></div>'
+          : '') +
         (editable
           ? '<button type="button" class="oq-edit-toggle" data-t="edit-priorities" aria-expanded="' + (p.editing ? 'true' : 'false') + '">' +
               (p.editing ? 'Close service picker' : 'Edit priority services') + '</button>' + (p.editing ? tickList(p, keys) : '')
@@ -7377,7 +7386,7 @@ textarea.sd-input { resize: vertical; line-height: 1.625; }
         return ui.workspace({ done: ['profile'], current: 'gather' },
           ui.note('Next walkthrough', '<p>Gather opens here. Its research list is walkthrough 3.</p>', ' data-t="gather-stub"'));
       }
-      if (p.confirmed) return ui.workspace({ done: ['profile'], current: 'gather', shown: 'profile' }, PR.body(p, { editable: false }));
+      if (p.confirmed) return ui.workspace({ done: ['profile'], current: 'gather', shown: 'profile' }, PR.body(p, { editable: false, reopenable: true }));
       return ui.workspace({ done: [], current: 'profile', message: PR.unsaved(p) ? 'unsaved' : null }, PR.body(p));
     },
 
@@ -7477,7 +7486,7 @@ textarea.sd-input { resize: vertical; line-height: 1.625; }
       {
         kind: 'click', target: t('confirm'), place: 'top',
         say: 'Click "Confirm and continue to Gather"',
-        text: 'This freezes a copy of the whole profile for this strategy. Later edits to the practice page will not reach it. After this, step 1 is read only; a priority you forgot is added later in Wanted with "Add a priority service". Your ticks also become the practice page\'s main services (its stars) for every tool.',
+        text: 'This freezes a copy of the whole profile for this strategy. Later edits to the practice page will not reach it. Until Gather starts, step 1 can still be changed with "Change priority services"; once Gather has started it is read only, and a priority you forgot is added in Wanted with "Add a priority service". Your ticks also become the practice page\'s main services (its stars) for every tool.',
         phases: [
           { ms: 1100, set: function (s) { s.profile.confirming = true; } },
           { ms: 2200, set: confirm }
@@ -7493,7 +7502,7 @@ textarea.sd-input { resize: vertical; line-height: 1.625; }
         'Client priorities arrive ticked. You can only tick a service the profile already marks as offered.',
         'The full practice profile is one page for every tool. Its picker finds a service by any name for it.',
         'Adding a service saves it as offered, not as a priority. You tick it as a priority in the workspace.',
-        'Confirm freezes a copy of the profile for this strategy and makes step 1 read only. Your ticks become the practice page\'s main services for every tool.'
+        'Confirm freezes a copy of the profile for this strategy. Until Gather starts, "Change priority services" on step 1 can still change it; after that step 1 is read only. Your ticks become the practice page\'s main services for every tool.'
       ]
     }
   });
