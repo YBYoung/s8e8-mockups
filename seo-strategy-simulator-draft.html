@@ -2036,8 +2036,8 @@ textarea.sd-input { resize: vertical; line-height: 1.625; }
     { id: 6, scene: 35, title: 'Wanted, in depth' },
     { id: 7, scene: 36, title: 'Relevant, Trusted, Found, Chosen' },
     { id: 8, scene: 38, title: 'Diagnosis' },
-    { id: 9, scene: 40, title: 'Draft, edit and approve the Plan' },
-    { id: 10, scene: 41, title: 'Send the moves to Asana' },
+    { id: 9, scene: 41, title: 'Draft, edit and approve the Plan' },
+    { id: 10, scene: 42, title: 'Send the moves to Asana' },
     { id: 11, scene: 48, title: 'The draft calendar' },
     { id: 12, scene: 53, title: 'Preview and the lock' },
     { id: 13, scene: 57, title: 'The Story and the client link' },
@@ -2921,8 +2921,14 @@ textarea.sd-input { resize: vertical; line-height: 1.625; }
     w: null, i: 0, s: null, busy: false, finished: false,
     hint: '', nudged: false, revealed: false, token: 0, stage: null,
     clicked: 0,      // clicks made so far on a multi-click step
-    held: false      // a click step that was done and now waits for "Got it"
+    held: false,     // a click step that was done and now waits for "Got it"
+    quietUntil: 0    // clicks and keys are ignored until then: the step just changed (a double click never skips a step)
   };
+  var QUIET_MS = 400, KEY_QUIET_MS = 200;   // a double click is slower than a double key tap; a keyboard user's next Enter must not be lost
+  E.quiet = function () { E.quietUntil = Date.now() + QUIET_MS; };
+  E.isQuiet = function (ms) { return Date.now() < E.quietUntil - QUIET_MS + (ms || QUIET_MS); };
+  // A click made with the keyboard (Enter or Space on a button: detail 0) gets the short key window, a pointer click the long one.
+  E.clickQuiet = function (ev) { return E.isQuiet(ev && ev.detail === 0 ? KEY_QUIET_MS : QUIET_MS); };
 
   E.step = function () { return E.w && !E.finished ? E.w.steps[E.i] : null; };
   E.total = function () { return E.w ? E.w.steps.length : 0; };
@@ -3016,6 +3022,9 @@ textarea.sd-input { resize: vertical; line-height: 1.625; }
     E.clicked = 0; E.held = false;
     E.i = Math.max(0, Math.min(i, E.total() - 1));
     E.s = E.build(E.i);
+    E.quiet();
+    // Inside the training page: say which step is open, so the page can offer "Resume at step N" later.
+    if (SIM.embedded) { try { window.parent.postMessage({ type: 'sim-step', w: E.w.id, step: E.i + 1, total: E.total() }, '*'); } catch (e) { /* no parent */ } }
     if (SIM.done) SIM.done.hide();
     if (SIM.tip) SIM.tip.hide(true);
     E.render();
@@ -3098,6 +3107,7 @@ textarea.sd-input { resize: vertical; line-height: 1.625; }
   E.hold = function () {
     var step = E.step(), h = step.hold === true ? {} : step.hold;
     E.held = true; E.hint = ''; E.nudged = false;
+    E.quiet();
     if (h.set) h.set(E.s);
     E.render();
     var el = E.target();
@@ -3112,6 +3122,7 @@ textarea.sd-input { resize: vertical; line-height: 1.625; }
     if (step.each) step.each(E.s, E.clicked);
     if (E.clicked >= E.clicksNeeded(step)) { E.complete(); return; }
     E.hint = ''; E.nudged = false;
+    E.quiet();
     E.render();
     var el = E.target();
     if (el) {
@@ -3183,6 +3194,7 @@ textarea.sd-input { resize: vertical; line-height: 1.625; }
     var node = ev.target;
     if (node.closest('a')) ev.preventDefault();
     if (E.busy) { ev.preventDefault(); return; }
+    if (E.clickQuiet(ev)) { ev.preventDefault(); return; }   // the step just changed: a second click of a double click lands here, silently
     if (E.finished) { if (node.closest(PRESSABLE)) ev.preventDefault(); return; }
     var step = E.step();
     if (step && step.kind === 'click' && !E.held && hitsTarget(step, node)) { ev.preventDefault(); clickLanded(step); return; }
@@ -3227,6 +3239,8 @@ textarea.sd-input { resize: vertical; line-height: 1.625; }
     var typing = !!(t.matches && t.matches('input:not([type="checkbox"]):not([type="radio"]),textarea,select'));
     if (ev.key === 'Escape' && SIM.tip) SIM.tip.hide(true);
     if (E.busy) return;
+    // A held-down key, or a second press straight after the step changed, never moves on by itself.
+    if (!typing && (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') && (ev.repeat || E.isQuiet(KEY_QUIET_MS))) { ev.preventDefault(); return; }
     // Enter or Space on a focused target that is not a native control counts as the click.
     if (step && step.kind === 'click' && !E.held && (ev.key === 'Enter' || (ev.key === ' ' && !typing))) {
       var tgt = ground(E.target());
@@ -3550,6 +3564,7 @@ textarea.sd-input { resize: vertical; line-height: 1.625; }
     coach.addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-coach]');
       if (!b || b.disabled) return;
+      if (E.clickQuiet(ev)) return;   // the step just changed: the second click of a double click on "Got it" does nothing
       if (b.dataset.coach === 'next') E.next();
       else if (b.dataset.coach === 'back') E.back();
       else if (b.dataset.coach === 'show') E.showMe();
@@ -3693,6 +3708,11 @@ textarea.sd-input { resize: vertical; line-height: 1.625; }
       else if (b.dataset.done === 'menu') menu.show();
       else if (b.dataset.done === 'next') { bar.key = ''; E.open(id + 1); }
       else if (b.dataset.done === 'leave') { try { window.parent.postMessage({ type: 'sim-next', w: id }, '*'); } catch (e) { /* no parent */ } }
+    });
+    // Inside the training page, Esc on the completion card goes back to the scene's intro.
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Escape' || !embedded || !E.w || !done.el || done.el.hidden) return;
+      try { window.parent.postMessage({ type: 'sim-leave', w: E.w.id }, '*'); } catch (e) { /* no parent */ }
     });
     E.stage.addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-open]');
@@ -7313,7 +7333,7 @@ textarea.sd-input { resize: vertical; line-height: 1.625; }
     ],
 
     complete: {
-      lead: 'Next: step 1, the Practice profile.',
+      lead: 'Next: a quick check on what must be in place, then step 1, the Practice profile.',
       learned: [
         'Switching a strategy to stations is a one-way door, and your name is recorded on it.',
         'A Marketing Strategist sees no switch button, only the line asking the SEO to switch.',
@@ -7486,7 +7506,7 @@ textarea.sd-input { resize: vertical; line-height: 1.625; }
       {
         kind: 'click', target: t('confirm'), place: 'top',
         say: 'Click "Confirm and continue to Gather"',
-        text: 'This freezes a copy of the whole profile for this strategy. Later edits to the practice page will not reach it. Until Gather starts, step 1 can still be changed with "Change priority services"; once Gather has started it is read only, and a priority you forgot is added in Wanted with "Add a priority service". Your ticks also become the practice page\'s main services (its stars) for every tool.',
+        text: 'This freezes a copy of the whole profile for this strategy. Later edits to the practice page will not reach it, unless you confirm again with "Change priority services" before Gather starts. Until Gather starts, step 1 can still be changed with "Change priority services"; once Gather has started it is read only, and a priority you forgot is added in Wanted with "Add a priority service". Your ticks also become the practice page\'s main services (its stars) for every tool.',
         phases: [
           { ms: 1100, set: function (s) { s.profile.confirming = true; } },
           { ms: 2200, set: confirm }
@@ -7559,7 +7579,7 @@ textarea.sd-input { resize: vertical; line-height: 1.625; }
       {
         kind: 'read', target: t('forum-reason'), place: 'top',
         say: 'Read the Forum research reason: "The last run is missing Sedation dentistry, so a fresh one will run"',
-        text: 'This is your step 1 choice showing up. The saved forum run never looked at sedation, so it cannot be reused. There are no top-ups: anything missing means a whole fresh run.'
+        text: 'This is your step 1 choice showing up. The saved forum run never looked at sedation, so it cannot be reused. There are no top-ups: anything missing means a whole fresh run. If sedation was a mistake, "Change priority services" in step 1 can still take it out before Start, and the saved run could then be reused.'
       },
       {
         kind: 'read', target: t('cost-column'), place: 'left',
@@ -7599,7 +7619,7 @@ textarea.sd-input { resize: vertical; line-height: 1.625; }
     ],
 
     complete: {
-      lead: 'If "Start Gather" is grey and a box says "Review saved Market Trends phrases": tick "Use these phrases for this strategy", or choose "Prepare a new proposal to add or change phrases".',
+      lead: 'If "Start Gather" is grey and a box says "Review saved Market Trends phrases": tick "Use these phrases for this strategy", or choose "Prepare a new proposal to add or change phrases". If it is grey with "Save or undo the office changes above before you start Gather.", press "Save" or "Undo" on that office\'s row in the Offices box.',
       learned: [
         'Each row says "Reuse" or "Fresh run" and why. A crawl or Site Audit is reused when it finished, is for the same website, and is under 30 days old; other tools must also match the office and cover every priority service.',
         '"Switch to fresh" and "Reuse instead" are your call. Anything missing means a whole fresh run; there are no top-ups.',
@@ -8064,7 +8084,7 @@ textarea.sd-input { resize: vertical; line-height: 1.625; }
       {
         kind: 'click', target: t('change-' + EM), place: 'bottom',
         say: 'Click "Change verdict" on the same row again, and read',
-        text: 'The third heading for this row changed from "Proposed verdict" to "Staff verdict": Strong, your reason, "Recorded by you@s8e8.com". The count line reads "4 Strong   1 Weak   0 Not enough data". To undo, open the form again.',
+        text: 'The form opens again with "Strong" picked and your reason in "Why *". Opening it changes nothing; the next step shows how a change is taken back.',
         done: function (s) { openForm(s, 'Strong', L.reason, false); }
       },
       {
@@ -8325,7 +8345,7 @@ textarea.sd-input { resize: vertical; line-height: 1.625; }
     ],
 
     complete: {
-      lead: 'The five assessment steps are finished: "7 of 11 steps complete". Next: Diagnosis lines the five verdicts up for each service.',
+      lead: 'The five assessment steps are finished: "7 of 11 steps complete". Next: what changes when a practice has more than one office, then Diagnosis lines the five verdicts up for each service.',
       learned: [
         'The same verdict can point at opposite work. Read the line, not only the badge.',
         'Trusted and Found combine sources: two readable sources that are Strong make the service Strong.',
@@ -8374,7 +8394,7 @@ textarea.sd-input { resize: vertical; line-height: 1.625; }
       {
         kind: 'read', target: t('card-found'), place: 'top',
         say: 'Read the "Search visibility" card, down to "Work to consider"',
-        text: 'Implants are wanted, covered and trusted. They are not found. "Work to consider" is a prompt, not an instruction: "Use the office scans and AI answers to identify where patients have trouble finding the practice." The work for implants is about being seen, not about writing more implant pages.'
+        text: 'Implants are wanted, covered and trusted. They are not found. "Work to consider" is a prompt, not an instruction: "Use the office scans and AI answers to identify where patients have trouble finding the practice." The repair for implants is about being seen, in the map and in AI answers; rewriting the implant page will not fix it.'
       },
       {
         kind: 'read', target: t('row-note'), place: 'top',
@@ -8440,7 +8460,7 @@ textarea.sd-input { resize: vertical; line-height: 1.625; }
 
 
 /* ==== w09.js ==== */
-// w09.js: Walkthrough 9, "Draft, edit and approve the Plan" (SCRIPT.md section 3, W9; scene 40).
+// w09.js: Walkthrough 9, "Draft, edit and approve the Plan" (SCRIPT.md section 3, W9; scene 41).
 // The script's rows that hold two or three clicks are split into one step per click, with the row's words shared out.
 (function () {
   'use strict';
@@ -8513,7 +8533,7 @@ textarea.sd-input { resize: vertical; line-height: 1.625; }
         text: 'The reason, and the suggestion behind it: Market Trends found steady searches about how long implants take, with no page on the site that answers them. If a move\'s reason does not convince you, it will not convince the dentist.' },
       { kind: 'read', target: t('dlg-lifts'), place: 'left',
         say: 'Read "LIFTS": Dental implants and its five squares',
-        text: 'The five squares are this service\'s five verdicts, in step order. Four green, one red: the red one is Found. A move should lift the service where it is weak.' },
+        text: 'The five squares are this service\'s five verdicts, in step order. Four green, one red: the red one is Found. Ask which square a move lifts: this page answers a question patients search, which helps implants be found in search and AI answers; the Local move works on the map.' },
       { kind: 'click', target: t('dlg-title'), place: 'left',
         say: 'Click the "TITLE" box',
         text: 'If you left the old title, approval would stop with: "Give the page “' + STALE + '” a patient-facing headline before approving the Plan."',
@@ -8605,7 +8625,7 @@ textarea.sd-input { resize: vertical; line-height: 1.625; }
 
 
 /* ==== w10.js ==== */
-// w10.js: Walkthrough 10, "Send the moves to Asana" (SCRIPT.md section 3, W10; scene 41).
+// w10.js: Walkthrough 10, "Send the moves to Asana" (SCRIPT.md section 3, W10; scene 42).
 // It opens on the Plan as walkthrough 9 left it: approved, nothing in Asana yet.
 (function () {
   'use strict';
@@ -8857,7 +8877,7 @@ textarea.sd-input { resize: vertical; line-height: 1.625; }
       learned: [
         'The estimate is on the button "Generate the calendar (about $0.52)"; pressing it is the approval.',
         'A returned duplicate is a question for you, not an error. Keep the topic only if you can say what different question it answers.',
-        'Pressing again is safe: "Finish missing briefs" writes only what is missing, and finished cards keep their edits.',
+        'Pressing again is safe for your work: "Finish missing briefs" writes only what is missing, and finished cards keep their edits. Each press is paid, so press it to finish missing briefs, not to see if it worked.',
         'Each brief opens in place: "Page title", "Meta description" and "Strategic angle", beside the "GOOGLE PREVIEW".',
         '"Mark reviewed and open Strategy Story" is the SEO\'s sign-off on the calendar, and the Story\'s gate.'
       ]
@@ -8936,7 +8956,7 @@ textarea.sd-input { resize: vertical; line-height: 1.625; }
       {
         kind: 'hover', target: t('preview-as-client'), place: 'left',
         say: 'Hover "Preview as client"',
-        text: '"Open the client review page in a new tab". It sends no email and changes nothing. If the calendar has no review link yet, this makes one.'
+        text: '"Open the client review page in a new tab". It sends no email and changes nothing in the calendar. If the calendar has no review link yet, this makes one.'
       },
       {
         kind: 'click', target: t('preview-as-client'), place: 'left',
@@ -8995,7 +9015,7 @@ textarea.sd-input { resize: vertical; line-height: 1.625; }
     ],
 
     complete: {
-      lead: 'Next: the Strategy Story.',
+      lead: 'Next: a quick check on the calendar, then the Strategy Story.',
       learned: [
         '"Preview as client" opens the client\'s review page in a new tab. Signed in, it records nothing.',
         'The same link opened without a sign-in counts as the client seeing the draft, and the draft locks.',
@@ -9096,7 +9116,7 @@ textarea.sd-input { resize: vertical; line-height: 1.625; }
       {
         kind: 'click', target: t('slide-row-league'), place: 'left',
         say: 'Click "Remove" on "Who else shows up near you"',
-        text: 'Suppose Dr. Lindqvist does not want competitors on screen. Hidden, not deleted: the button becomes "Restore". One to know: removing the AI answers slide takes AI out of the client\'s whole copy, the AI actions included.',
+        text: 'Suppose Dr. Lindqvist does not want competitors on screen (the "Your competitors" slide). Hidden, not deleted: the button becomes "Restore". One to know: removing the AI answers slide takes AI out of the client\'s whole copy, the AI actions included.',
         done: function (s) { s.removed = { league: true }; }
       },
       {
@@ -9223,8 +9243,8 @@ textarea.sd-input { resize: vertical; line-height: 1.625; }
       },
       {
         kind: 'click', target: t('send-next'), place: 'right',
-        say: 'Click through "2. Template" and "3. Edit & Preview": click "Next"',
-        text: THROUGH,
+        say: 'Click "Next" for "2. Template"',
+        text: 'It opens the template step. "Default template" is the "Standard email; copy editable on the next step", and the Marketing Strategist under it is the sender name and reply-to: check it is the right person.',
         done: function (s) { s.dialog = 'template'; }
       },
       {
@@ -9236,7 +9256,7 @@ textarea.sd-input { resize: vertical; line-height: 1.625; }
       {
         kind: 'click', target: t('send-final'), place: 'left',
         say: 'Click "Send for Review"',
-        text: 'Real email, cannot be recalled. The calendar is now in review even if an email fails, and no error would tell you. If the client says nothing arrived, use "Copy review link". Editing pauses while the client reviews, the toolbar\'s add and import buttons included.',
+        text: 'Real email, cannot be recalled. The calendar is now in review even if an email fails, and no error would tell you. If the client says nothing arrived, use "Copy review link". Editing pauses while the client reviews, the toolbar\'s add and import buttons included. "13 days remaining" counts whole days left, so a 14-day deadline reads 13 right after the send.',
         phases: [{ ms: 1100, set: function (s) { s.sending = true; } }],
         done: function (s) { s.sending = false; s.dialog = null; s.status = 'review'; }
       },
