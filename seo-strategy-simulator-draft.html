@@ -7193,10 +7193,12 @@ textarea.sd-input { resize: vertical; line-height: 1.625; }
   // ---------- the Slides panel ----------
   // [key, name]; names are the panel's own (slides.js NAMES) or the slide's headline. "cert" has no NAMES entry, so it
   // shows its headline, which follows Site Audit #52 (broken links and missing titles to fix, beats.js).
+  // No rivals row: a Story built today (version 3) has no rivals slide, so the single-office "Competitors" section
+  // lists only its Google Maps slide (owner 11/20; collect.py league_rows, beats.js, slides.js).
   var SECTIONS = [
     ['Before we begin', [['survey', 'How we measured your search performance'], ['gaps', 'What we could not read yet']]],
     ['Search performance', [['windows', 'Google shows your website often'], ['door', 'Search brings real visits to your website'], ['sign', 'Your Google listing brings calls and website clicks']]],
-    ['Competitors', [['towers', 'Google Maps results'], ['league', 'Who else shows up near you']]],
+    ['Competitors', [['towers', 'Google Maps results']]],
     ['AI answers', [['aidots', 'AI answers, one dot each'], ['aiscreens', 'What patients actually read']]],
     ['Your website', [['rooms', 'Service pages'], ['cert', 'The site audit found things to fix first'], ['siteissues', 'What the site audit found, and what it may affect'], ['holds', 'What holds each service back']]],
     ['Search timing', [['trends', 'How searches change through the year']]],
@@ -9114,13 +9116,13 @@ textarea.sd-input { resize: vertical; line-height: 1.625; }
         done: function (s) { s.panel = true; }
       },
       {
-        kind: 'click', target: t('slide-row-league'), place: 'left',
-        say: 'Click "Remove" on "Who else shows up near you"',
-        text: 'Suppose Dr. Lindqvist does not want competitors on screen (the "Your competitors" slide). Hidden, not deleted: the button becomes "Restore". One to know: removing the AI answers slide takes AI out of the client\'s whole copy, the AI actions included.',
-        done: function (s) { s.removed = { league: true }; }
+        kind: 'click', target: t('slide-row-survey'), place: 'left',
+        say: 'Click "Remove" on "How we measured your search performance"',
+        text: 'Suppose Dr. Lindqvist asks you to skip the method and go straight to her numbers. Hidden, not deleted: the button becomes "Restore". One to know: removing the AI answers slide takes AI out of the client\'s whole copy, the AI actions included.',
+        done: function (s) { s.removed = { survey: true }; }
       },
       {
-        kind: 'click', target: t('slides-done'), place: 'bottom',
+        kind: 'click', target: t('slides-done'), place: 'left',
         say: 'Click "Done"',
         text: 'The panel closes. A removed slide can be restored here at any time. What the client sees is fixed when you create the link, next.',
         phases: [{ ms: 900, set: function (s) { s.panel = false; } }],
